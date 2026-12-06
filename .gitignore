@@ -1,0 +1,7 @@
+public/scripts/config.php
+.env
+
+/vendor
+/node_modules
+.env
+/storage/*.key
