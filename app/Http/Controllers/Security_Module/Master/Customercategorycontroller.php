@@ -15,17 +15,20 @@ class Customercategorycontroller extends Controller
 {
     public function index()
     {
-        return view('Security.Customers.customercategory', compact('userPermissions'));
+         $permission = Auth::user()->can('customercategory-list');
+        if (!$permission) {
+            abort(403);
+        }
+        return view('Security.Customers.customercategory');
 
     }
 
     public function insert(Request $request){
        
-        // $commen= new Commen();
-        // $userPermissions = $commen->Allpermission();
-        // if (!in_array('customercategory-create', $userPermissions)) {
-        //     return response()->json(['error' => 'Unauthorized'], 401);
-        // } 
+        $permission = Auth::user()->can('customercategory-create');
+        if (!$permission) {
+            abort(403);
+        }
        
     
         $user = Auth::user();
@@ -46,6 +49,11 @@ class Customercategorycontroller extends Controller
 
     public function list()
     {
+         $permission = Auth::user()->can('customercategory-list');
+        if (!$permission) {
+            abort(403);
+        }
+
         $types = DB::table('customercategories')
             ->select('customercategories.*')
             ->whereIn('customercategories.status', [1, 2])
@@ -90,7 +98,11 @@ class Customercategorycontroller extends Controller
     }
 
     public function edit(Request $request){
-        
+
+        $permission = Auth::user()->can('customercategory-edit');
+        if (!$permission) {
+            abort(403);
+        }
 
         $id = Request('id');
         if (request()->ajax()){
@@ -101,10 +113,14 @@ class Customercategorycontroller extends Controller
         return response() ->json(['result'=> $data[0]]);
      }
     }
+    
     public function update(Request $request){
+        $permission = Auth::user()->can('customercategory-edit');
+        if (!$permission) {
+            abort(403);
+        }
        
-       
-            $current_date_time = Carbon::now()->toDateTimeString();
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $form_data = array(
@@ -125,6 +141,11 @@ class Customercategorycontroller extends Controller
 
     public function delete(Request $request){
         
+     $permission = Auth::user()->can('customercategory-delete');
+        if (!$permission) {
+            abort(403);
+        }
+
             $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();
         $form_data = array(
@@ -138,6 +159,35 @@ class Customercategorycontroller extends Controller
         return response()->json(['success' => 'Customer Category is successfully Deleted']);
 
     }
+
+    public function status($id,$statusid){
+
+     $permission = Auth::user()->can('customercategory-status');
+        if (!$permission) {
+            abort(403);
+        }
+        if($statusid == 1){
+            $form_data = array(
+                'status' =>  '1',
+                'update_by' => Auth::id(),
+            );
+            Customercategory::findOrFail($id)
+            ->update($form_data);
+    
+            return view('Security.Customers.customercategory');
+        } else{
+            $form_data = array(
+                'status' =>  '2',
+                'update_by' => Auth::id(),
+            );
+            Customercategory::findOrFail($id)
+            ->update($form_data);
+    
+            return view('Security.Customers.customercategory');
+        }
+
+    }
+
     public function approve(Request $request){
        
          $id = Request('id');
@@ -180,29 +230,6 @@ class Customercategorycontroller extends Controller
            return response()->json(['success' => 'Customer Category is successfully Approved']);
           }
         
-
-    }
-
-    public function status($id,$statusid){
-        if($statusid == 1){
-            $form_data = array(
-                'status' =>  '1',
-                'update_by' => Auth::id(),
-            );
-            Customercategory::findOrFail($id)
-            ->update($form_data);
-    
-            return view('Security.Customers.customercategory');
-        } else{
-            $form_data = array(
-                'status' =>  '2',
-                'update_by' => Auth::id(),
-            );
-            Customercategory::findOrFail($id)
-            ->update($form_data);
-    
-            return view('Security.Customers.customercategory');
-        }
 
     }
 }

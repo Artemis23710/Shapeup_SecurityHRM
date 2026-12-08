@@ -16,18 +16,27 @@ class Subregioncontroller extends Controller
 {
     public function index()
     {
+        $permission = Auth::user()->can('Sub-Region-list');
+        if (!$permission) {
+            abort(403);
+        }
+
 
         $regions = Region::orderBy('id', 'asc')
         ->whereIn('regions.status', [1, 2])
         ->where('regions.approve_status', 1)
         ->get();
       
-        return view('Security.Customers.subregion', compact('regions','userPermissions') );
+        return view('Security.Customers.subregion', compact('regions') );
 
     }
 
     public function insert(Request $request){
         
+        $permission = Auth::user()->can('Sub-Region-create');
+        if (!$permission) {
+            abort(403);
+        }
        
     
         $user = Auth::user();
@@ -49,6 +58,12 @@ class Subregioncontroller extends Controller
 
     public function typelist()
     {
+
+        $permission = Auth::user()->can('Sub-Region-list');
+        if (!$permission) {
+            abort(403);
+        }
+
         $types = DB::table('subregions')
         ->leftjoin('regions','subregions.region_id','=','regions.id')
             ->select('subregions.*','regions.region')
@@ -96,6 +111,12 @@ class Subregioncontroller extends Controller
 
     public function edit(Request $request){
         
+      $permission = Auth::user()->can('Sub-Region-edit');
+        if (!$permission) {
+            abort(403);
+        }
+
+
         $id = Request('id');
         if (request()->ajax()){
         $data = DB::table('subregions')
@@ -106,9 +127,12 @@ class Subregioncontroller extends Controller
     }
     }
     public function update(Request $request){
+        $permission = Auth::user()->can('Sub-Region-edit');
+        if (!$permission) {
+            abort(403);
+        }
        
-       
-            $current_date_time = Carbon::now()->toDateTimeString();
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $form_data = array(
@@ -130,6 +154,10 @@ class Subregioncontroller extends Controller
 
     public function delete(Request $request){
 
+       $permission = Auth::user()->can('Sub-Region-delete');
+        if (!$permission) {
+            abort(403);
+        }
         
         
             $id = Request('id');
@@ -145,7 +173,40 @@ class Subregioncontroller extends Controller
         return response()->json(['success' => 'Sub Region is successfully Deleted']);
 
     }
-    public function approve(Request $request){
+   
+    public function status($id,$statusid){
+
+      $permission = Auth::user()->can('Sub-Region-status');
+        if (!$permission) {
+            abort(403);
+        }
+
+
+        if($statusid == 1){
+            $form_data = array(
+                'status' =>  '1',
+                'update_by' => Auth::id(),
+            );
+            Subregion::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('subregions');
+
+        } else{
+            $form_data = array(
+                'status' =>  '2',
+                'update_by' => Auth::id(),
+            );
+            Subregion::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('subregions');
+
+        }
+
+    }
+
+     public function approve(Request $request){
 
       
        
@@ -191,32 +252,4 @@ class Subregioncontroller extends Controller
              }
     }
 
-    public function status($id,$statusid){
-
-     
-
-
-        if($statusid == 1){
-            $form_data = array(
-                'status' =>  '1',
-                'update_by' => Auth::id(),
-            );
-            Subregion::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('subregions');
-
-        } else{
-            $form_data = array(
-                'status' =>  '2',
-                'update_by' => Auth::id(),
-            );
-            Subregion::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('subregions');
-
-        }
-
-    }
 }

@@ -5,10 +5,7 @@ namespace App\Http\Controllers\Security_Module\Master;
 use App\Http\Controllers\Controller;
 use App\Security_module\branchcontact;
 use App\Security_module\Customer;
-use App\Security_module\Customercategory;
-use App\Security_module\customercontact;
 use App\Security_module\Subcustomer;
-use App\Security_module\Subcustomercontact;
 use App\Security_module\Subregion;
 use App\Security_module\Customerbranch;
 use Carbon\Carbon;
@@ -22,6 +19,10 @@ class Branchcontroller extends Controller
 {
     public function index()
     {
+        $permission = Auth::user()->can('branch-list');
+        if (!$permission) {
+            abort(403);
+        }
 
         $subregions = Subregion::orderBy('id', 'asc')
         ->whereIn('subregions.status', [1, 2])
@@ -37,13 +38,16 @@ class Branchcontroller extends Controller
         ->where('subcustomers.approve_status', 1)
         ->get();
 
-        return view('Security.Customers.branch' , compact('subregions','clients' ,'subclients','userPermissions'));
+        return view('Security.Customers.branch' , compact('subregions','clients' ,'subclients'));
     }
 
 
 
     public function insert(Request $request){
-        $user = Auth::user();
+       $permission = Auth::user()->can('branch-create');
+        if (!$permission) {
+            abort(403);
+        }
 
         $customer = new Customerbranch();
         $branchName = addslashes($request->input('cusname'));
@@ -68,26 +72,31 @@ class Branchcontroller extends Controller
 
 
 
-    public function edit(Request $request){
-       
+    public function edit(Request $request)
+    {
+        $permission = Auth::user()->can('branch-edit');
+        if (!$permission) {
+            abort(403);
+        }
 
         $id = Request('id');
         if (request()->ajax()){
-        $data = DB::table('customerbranches')
-        ->select('customerbranches.*')
-        ->where('customerbranches.id', $id)
-        ->get(); 
-        return response() ->json(['result'=> $data[0]]);
+            $data = DB::table('customerbranches')
+            ->select('customerbranches.*')
+            ->where('customerbranches.id', $id)
+            ->get(); 
+            return response() ->json(['result'=> $data[0]]);
+        }
     }
-    }
-
-
-
 
     public function update(Request $request){
-        
+
+        $permission = Auth::user()->can('branch-edit');
+        if (!$permission) {
+            abort(403);
+        }
        
-            $current_date_time = Carbon::now()->toDateTimeString();
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $branchName = addslashes($request->input('cusname'));
@@ -114,12 +123,14 @@ class Branchcontroller extends Controller
         return response()->json(['success' => 'Customer Branch is Successfully Updated']);
     }
 
-
-
-
     public function delete(Request $request){
-        
-            $id = Request('id');
+
+        $permission = Auth::user()->can('branch-delete');
+        if (!$permission) {
+            abort(403);
+        }
+
+        $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();
         $form_data = array(
             'status' =>  '3',
@@ -133,12 +144,39 @@ class Branchcontroller extends Controller
 
     }
 
+  
 
+    public function status($id,$statusid){
+
+     $permission = Auth::user()->can('branch-status');
+        if (!$permission) {
+            abort(403);
+        }
+
+
+        if($statusid == 1){
+            $form_data = array(
+                'status' =>  '1',
+                'update_by' => Auth::id(),
+            );
+            Customerbranch::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('branchers');
+        } else{
+            $form_data = array(
+                'status' =>  '2',
+                'update_by' => Auth::id(),
+            );
+            Customerbranch::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('branchers');
+        }
+
+    }
 
     public function approve(Request $request){
-
-       
-       
         $id = Request('id');
         $applevel = Request('applevel');
         $current_date_time = Carbon::now()->toDateTimeString();
@@ -205,36 +243,10 @@ class Branchcontroller extends Controller
           }
     }
 
-    public function status($id,$statusid){
-
-
-
-        if($statusid == 1){
-            $form_data = array(
-                'status' =>  '1',
-                'update_by' => Auth::id(),
-            );
-            Customerbranch::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('branchers');
-        } else{
-            $form_data = array(
-                'status' =>  '2',
-                'update_by' => Auth::id(),
-            );
-            Customerbranch::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('branchers');
-        }
-
-    }
-
     public function getSubCustomers($customerId)
-{
-    $subCustomers = DB::table('subcustomers')->select('subcustomers.*')->where('customer_id', '=', $customerId)->get();
+    {
+        $subCustomers = DB::table('subcustomers')->select('subcustomers.*')->where('customer_id', '=', $customerId)->get();
 
-    return response()->json($subCustomers);
-}
+        return response()->json($subCustomers);
+    }
 }

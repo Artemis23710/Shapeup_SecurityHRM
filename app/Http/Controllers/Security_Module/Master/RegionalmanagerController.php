@@ -15,12 +15,7 @@ class RegionalmanagerController extends Controller
       
     public function index($id)
     {
-       
-        $employees = DB::table('employees')
-        ->select('employees.*')
-        ->whereIn('employees.emp_status', [1, 2])
-        ->get();
-        return view('Security.Customers.regionalmanagers', compact('id','employees') );
+        return view('Security.Customers.regionalmanagers', compact('id') );
     }
 
     public function insert(Request $request){
@@ -69,8 +64,8 @@ class RegionalmanagerController extends Controller
 
         $cus_id = $request->region_id;
         $types = DB::table('regionalmanagers')
-            ->leftjoin('employees','regionalmanagers.emp_id','=','employees.id')
-            ->select('regionalmanagers.*' , 'employees.emp_fullname AS employeename')
+            ->leftjoin('employees','regionalmanagers.emp_id','=','employees.emp_id')
+            ->select('regionalmanagers.*' , 'employees.emp_name_with_initial AS employeename')
             ->where('regionalmanagers.status',1)
             ->where('regionalmanagers.region_id', $cus_id)
             ->get();
@@ -111,7 +106,8 @@ class RegionalmanagerController extends Controller
         $id = Request('id');
         if (request()->ajax()){
         $data = DB::table('regionalmanagers')
-        ->select('regionalmanagers.*')
+        ->select('regionalmanagers.*', 'employees.emp_name_with_initial AS employeename')
+        ->leftjoin('employees','regionalmanagers.emp_id','=','employees.emp_id')
         ->where('regionalmanagers.id', $id)
         ->get(); 
         return response() ->json(['result'=> $data[0]]);
@@ -148,8 +144,6 @@ class RegionalmanagerController extends Controller
 
 
     public function delete(Request $request){
-
-        
 
             $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();

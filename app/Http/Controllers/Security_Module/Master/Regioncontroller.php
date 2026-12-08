@@ -16,18 +16,22 @@ class Regioncontroller extends Controller
     
     public function index()
     {
-        $employees = DB::table('employees')
-        ->select('employees.*')
-        ->whereIn('employees.emp_status', [1, 2])
-        ->get();
-        return view('Security.Customers.region', compact('employees','userPermissions') );
+         $permission = Auth::user()->can('Region-list');
+        if (!$permission) {
+            abort(403);
+        }
+        return view('Security.Customers.region', compact('employees') );
       
 
     }
 
     public function insert(Request $request){
        
-    
+         $permission = Auth::user()->can('Region-create');
+        if (!$permission) {
+            abort(403);
+        }
+
         $user = Auth::user();
 
         $region = new Region();
@@ -46,6 +50,11 @@ class Regioncontroller extends Controller
 
     public function typelist()
     {
+        $permission = Auth::user()->can('Region-list');
+        if (!$permission) {
+            abort(403);
+        }
+
         $types = DB::table('regions')
             ->select('regions.*')
             ->whereIn('regions.status', [1, 2])
@@ -91,11 +100,12 @@ class Regioncontroller extends Controller
             ->make(true);
     }
 
-
-
     public function edit(Request $request){
        
-      
+       $permission = Auth::user()->can('Region-edit');
+        if (!$permission) {
+            abort(403);
+        }
 
         $id = Request('id');
         if (request()->ajax()){
@@ -104,16 +114,18 @@ class Regioncontroller extends Controller
         ->where('regions.id', $id)
         ->get(); 
         return response() ->json(['result'=> $data[0]]);
+       }
     }
-    }
-
-
-
 
     public function update(Request $request){
 
+     $permission = Auth::user()->can('Region-edit');
+        if (!$permission) {
+            abort(403);
+        }
+
        
-            $current_date_time = Carbon::now()->toDateTimeString();
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $form_data = array(
@@ -132,12 +144,12 @@ class Regioncontroller extends Controller
         return response()->json(['success' => 'Region is Successfully Updated']);
     }
 
-
-
-
     public function delete(Request $request){
 
-      
+      $permission = Auth::user()->can('Region-delete');
+        if (!$permission) {
+            abort(403);
+        }
         
             $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();
@@ -153,8 +165,36 @@ class Regioncontroller extends Controller
 
     }
 
+    public function status($id,$statusid){
+       
+        $permission = Auth::user()->can('Region-status');
+        if (!$permission) {
+            abort(403);
+        }
 
+        if($statusid == 1){
+            $form_data = array(
+                'status' =>  '1',
+                'update_by' => Auth::id(),
+            );
+            Region::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('regions');
+        } else{
+            $form_data = array(
+                'status' =>  '2',
+                'update_by' => Auth::id(),
+            );
+            Region::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('regions');
+        }
 
+    }
+
+    
     public function approve(Request $request){
 
         $user = Auth::user();
@@ -201,33 +241,5 @@ class Regioncontroller extends Controller
 
            return response()->json(['success' => 'Region is successfully Approved']);
           }
-    }
-
-
-
-
-    public function status($id,$statusid){
-       
-    
-        if($statusid == 1){
-            $form_data = array(
-                'status' =>  '1',
-                'update_by' => Auth::id(),
-            );
-            Region::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('regions');
-        } else{
-            $form_data = array(
-                'status' =>  '2',
-                'update_by' => Auth::id(),
-            );
-            Region::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('regions');
-        }
-
     }
 }

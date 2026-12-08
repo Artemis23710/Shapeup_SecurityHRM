@@ -15,12 +15,7 @@ class SubRegionalmanagerController extends Controller
 {
     public function index($id)
     {
-      
-        $employees = DB::table('employees')
-        ->select('employees.*')
-        ->whereIn('employees.emp_status', [1, 2])
-        ->get();
-        return view('Security.Customers.subregionalmanagers', compact('id','employees','userPermissions') );
+        return view('Security.Customers.subregionalmanagers', compact('id') );
     }
 
     public function insert(Request $request){
@@ -68,8 +63,8 @@ class SubRegionalmanagerController extends Controller
 
         $cus_id = $request->region_id;
         $types = DB::table('sub_regionalmanagers')
-            ->leftjoin('employees','sub_regionalmanagers.emp_id','=','employees.id')
-            ->select('sub_regionalmanagers.*' , 'employees.emp_fullname AS employeename')
+            ->leftjoin('employees','sub_regionalmanagers.emp_id','=','employees.emp_id')
+            ->select('sub_regionalmanagers.*' , 'employees.emp_name_with_initial AS employeename')
             ->where('sub_regionalmanagers.status',1)
             ->where('sub_regionalmanagers.subregion_id', $cus_id)
             ->get();
@@ -110,7 +105,8 @@ class SubRegionalmanagerController extends Controller
         $id = Request('id');
         if (request()->ajax()){
         $data = DB::table('sub_regionalmanagers')
-        ->select('sub_regionalmanagers.*')
+        ->select('sub_regionalmanagers.*', 'employees.emp_name_with_initial AS employeename')
+        ->leftjoin('employees','sub_regionalmanagers.emp_id','=','employees.emp_id')
         ->where('sub_regionalmanagers.id', $id)
         ->get(); 
         return response() ->json(['result'=> $data[0]]);

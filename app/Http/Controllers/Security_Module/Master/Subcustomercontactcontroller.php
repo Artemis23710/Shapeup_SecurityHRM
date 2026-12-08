@@ -18,7 +18,7 @@ class Subcustomercontactcontroller extends Controller
     public function index($id)
     {
 
-        return view('Security.Customers.subcustomercontact' ,compact('id','userPermissions'));
+        return view('Security.Customers.subcustomercontact' ,compact('id'));
     }
     public function insert(Request $request){
        
@@ -57,9 +57,9 @@ class Subcustomercontactcontroller extends Controller
             ->addColumn('action', function ($row) {
                 $btn = '';
                
-                            $btn .= ' <button name="edit" id="'.$row->id.'" class="edit btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';
+                            $btn .= ' <button name="edit" id="'.$row->id.'" class="edit btn btn-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';
                        
-                            $btn .= ' <button name="delete" id="'.$row->id.'" class="delete btn btn-outline-danger btn-sm"><i class="far fa-trash-alt"></i></button>';
+                            $btn .= ' <button name="delete" id="'.$row->id.'" class="delete btn btn-danger btn-sm"><i class="far fa-trash-alt"></i></button>';
                         
               
                 return $btn;

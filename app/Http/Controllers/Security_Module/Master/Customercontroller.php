@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Security_Module\Master;
 
 use App\Http\Controllers\Controller;
 use App\Security_module\Customer;
-use App\Security_module\Customercategory;
 use App\Security_module\customercontact;
 use App\Security_module\Subregion;
+use App\Security_module\Customercategory;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -18,7 +18,11 @@ class Customercontroller extends Controller
 {
     public function index()
     {
-       
+        $permission = Auth::user()->can('customer-list');
+        if (!$permission) {
+            abort(403);
+        }
+
         $subregions = Subregion::orderBy('id', 'asc')
         ->whereIn('subregions.status', [1, 2])
         ->where('subregions.approve_status', 1)
@@ -29,12 +33,15 @@ class Customercontroller extends Controller
         ->where('customercategories.approve_status', 1)
         ->get();
 
-        return view('Security.Customers.customer' , compact('subregions' ,'category','userPermissions'));
+        return view('Security.Customers.customer' , compact('subregions' ,'category'));
     }
 
     public function insert(Request $request){
 
-        
+         $permission = Auth::user()->can('customer-create');
+        if (!$permission) {
+            abort(403);
+        }
        
 
         $customer = new Customer();
@@ -55,15 +62,12 @@ class Customercontroller extends Controller
     }
 
 
-    public function list()
-    {
-    }
-
-
-
     public function edit(Request $request){
        
-      
+      $permission = Auth::user()->can('customer-edit');
+        if (!$permission) {
+            abort(403);
+        }
 
         $id = Request('id');
         if (request()->ajax()){
@@ -80,8 +84,12 @@ class Customercontroller extends Controller
 
     public function update(Request $request){
       
+         $permission = Auth::user()->can('customer-edit');
+        if (!$permission) {
+            abort(403);
+        }
       
-            $current_date_time = Carbon::now()->toDateTimeString();
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $form_data = array(
@@ -110,9 +118,13 @@ class Customercontroller extends Controller
 
     public function delete(Request $request){
 
+     $permission = Auth::user()->can('customer-delete');
+        if (!$permission) {
+            abort(403);
+        }
       
         
-            $id = Request('id');
+         $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();
         $form_data = array(
             'status' =>  '3',
@@ -126,9 +138,36 @@ class Customercontroller extends Controller
 
     }
 
+    public function status($id,$statusid){
+      
+       $permission = Auth::user()->can('customer-status');
+        if (!$permission) {
+            abort(403);
+        }
 
+        if($statusid == 1){
+            $form_data = array(
+                'status' =>  '1',
+                'update_by' => Auth::id(),
+            );
+            Customer::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('customers');
+        } else{
+            $form_data = array(
+                'status' =>  '2',
+                'update_by' => Auth::id(),
+            );
+            Customer::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('customers');
+        }
 
-    public function approve(Request $request){
+    }
+
+     public function approve(Request $request){
        
        
      
@@ -199,32 +238,6 @@ class Customercontroller extends Controller
           }
 
 
-    }
+     }
 
-
-
-
-    public function status($id,$statusid){
-      
-        if($statusid == 1){
-            $form_data = array(
-                'status' =>  '1',
-                'update_by' => Auth::id(),
-            );
-            Customer::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('customers');
-        } else{
-            $form_data = array(
-                'status' =>  '2',
-                'update_by' => Auth::id(),
-            );
-            Customer::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('customers');
-        }
-
-    }
 }

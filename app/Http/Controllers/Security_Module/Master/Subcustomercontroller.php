@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Security_Module\Master;
 
 use App\Http\Controllers\Controller;
 use App\Security_module\Customer;
-use App\Security_module\Customercategory;
 use App\Security_module\customercontact;
 use App\Security_module\Subcustomer;
 use App\Security_module\Subcustomercontact;
@@ -20,6 +19,12 @@ class Subcustomercontroller extends Controller
 {
     public function index()
     {
+
+      $permission = Auth::user()->can('customer-list');
+        if (!$permission) {
+            abort(403);
+        }
+
         $subregions = Subregion::orderBy('id', 'asc')
         ->whereIn('subregions.status', [1, 2])
         ->where('subregions.approve_status', 1)
@@ -30,11 +35,16 @@ class Subcustomercontroller extends Controller
         ->where('customers.approve_status', 1)
         ->get();
 
-        return view('Security.Customers.subcustomer' , compact('subregions' ,'customers','userPermissions'));
+        return view('Security.Customers.subcustomer' , compact('subregions' ,'customers'));
     }
 
     public function insert(Request $request){
     
+       $permission = Auth::user()->can('customer-create');
+        if (!$permission) {
+            abort(403);
+        }
+
         $user = Auth::user();
 
         $customer = new Subcustomer();
@@ -58,6 +68,10 @@ class Subcustomercontroller extends Controller
 
     public function list()
     {
+         $permission = Auth::user()->can('customer-list');
+        if (!$permission) {
+            abort(403);
+        }
         $types = DB::table('subcustomers')
             ->leftjoin('subregions','subcustomers.subregion_id','=','subregions.id')
             ->leftjoin('customers','subcustomers.customer_id','=','customers.id')
@@ -122,11 +136,13 @@ class Subcustomercontroller extends Controller
 
 
 
-    public function edit(Request $request){
-        
-      
+    public function edit(Request $request)
+    {
+       $permission = Auth::user()->can('customer-edit');
+        if (!$permission) {
+            abort(403);
+        }
        
-
         $id = Request('id');
         if (request()->ajax()){
         $data = DB::table('subcustomers')
@@ -134,15 +150,17 @@ class Subcustomercontroller extends Controller
         ->where('subcustomers.id', $id)
         ->get(); 
         return response() ->json(['result'=> $data[0]]);
+       }
     }
-    }
-
-
-
 
     public function update(Request $request){
-       
-            $current_date_time = Carbon::now()->toDateTimeString();
+
+       $permission = Auth::user()->can('customer-edit');
+        if (!$permission) {
+            abort(403);
+        }
+
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $form_data = array(
@@ -172,8 +190,12 @@ class Subcustomercontroller extends Controller
 
     public function delete(Request $request){
 
-        
-            $id = Request('id');
+        $permission = Auth::user()->can('customer-delete');
+        if (!$permission) {
+            abort(403);
+        }
+
+        $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();
         $form_data = array(
             'status' =>  '3',
@@ -188,12 +210,36 @@ class Subcustomercontroller extends Controller
     }
 
 
+    public function status($id,$statusid){
+
+        $permission = Auth::user()->can('customer-status');
+        if (!$permission) {
+            abort(403);
+        }
+
+        if($statusid == 1){
+            $form_data = array(
+                'status' =>  '1',
+                'update_by' => Auth::id(),
+            );
+            Subcustomer::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('subcustomers');
+        } else{
+            $form_data = array(
+                'status' =>  '2',
+                'update_by' => Auth::id(),
+            );
+            Subcustomer::findOrFail($id)
+            ->update($form_data);
+    
+            return redirect()->route('subcustomers');
+        }
+
+    }
 
     public function approve(Request $request){
-
-       
-       
-       
        
         $id = Request('id');
         $applevel = Request('applevel');
@@ -260,35 +306,6 @@ class Subcustomercontroller extends Controller
            return response()->json(['success' => 'Customer is successfully Approved']);
           }
 
-
-    }
-
-
-
-
-    public function status($id,$statusid){
-        
-
-
-        if($statusid == 1){
-            $form_data = array(
-                'status' =>  '1',
-                'update_by' => Auth::id(),
-            );
-            Subcustomer::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('subcustomers');
-        } else{
-            $form_data = array(
-                'status' =>  '2',
-                'update_by' => Auth::id(),
-            );
-            Subcustomer::findOrFail($id)
-            ->update($form_data);
-    
-            return redirect()->route('subcustomers');
-        }
 
     }
 }
