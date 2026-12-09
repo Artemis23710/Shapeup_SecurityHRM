@@ -125,7 +125,6 @@ Route::post('/branchcontactdelete' ,'Security_Module\Master\Branchcontactcontrol
 
 // New Business Proposal controller routes
 Route::get('/newbusinessproposal' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@index')->name('newbusinessproposal');
-Route::get('/newbusinessproposallist' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@requestlist')->name('newbusinessproposallist');
 Route::post('/newbusinessproposalinsert' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@insert')->name('newbusinessproposalinsert');
 Route::post('/newbusinessproposaledit' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@edit')->name('newbusinessproposaledit');
 Route::post('/newbusinessproposalupdate' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@update')->name('newbusinessproposalupdate');

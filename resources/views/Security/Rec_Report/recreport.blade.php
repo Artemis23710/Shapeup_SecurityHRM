@@ -16,15 +16,12 @@
                 </div>
             </div>
         </div>
-        <br>
-        <div class="container-fluid">
+        <div class="container-fluid  mt-2 p-0 p-2">
             <div class="card">
                 <div class="card-body p-0 p-2">
                     <div class="row">
                         <div class="col-12">
-                           
-                                <button type="button" class="btn btn-outline-primary btn-sm fa-pull-right" name="create_record" id="create_record"><i class="fas fa-plus mr-2"></i>Add Rec Report</button>
-                        
+                                <button type="button" class="btn btn-primary btn-sm fa-pull-right" name="create_record" id="create_record"><i class="fas fa-plus mr-2"></i>Add Rec Report</button>
                         </div>
                         <div class="col-12">
                             <hr class="border-dark">
@@ -35,9 +32,9 @@
                                 <thead>
                                 <tr>
                                     <th>ID </th>
-                                    <th>Address of site</th>
-                                    <th>Approval Stage</th>
-                                    <th class="text-right">Action</th>
+                                    <th>ADDRESS OF SITE</th>
+                                    <th>APPROVAL STAGE</th>
+                                    <th class="text-right">ACTION</th>
                                 </tr>
                                 </thead>
 
@@ -87,7 +84,7 @@
                                                         <tr>
                                                             <td colspan="4">
                                                                 <button id="addRowButton"
-                                                                    class="btn btn-outline-secondary btn-sm fa-pull-right px-2">Add
+                                                                    class="btn btn-secondary btn-sm fa-pull-right px-2">Add
                                                                     New Row</button>
                                                             </td>
                                                         </tr>
@@ -128,9 +125,9 @@
                                             <div class="col-12">
                                                 <label class="font-weight-bold text-dark">3.Details to be provided in a
                                                     sketch map of site (Sketch map to be provided in a
-                                                    separate A 4 sheet.) *</label>
+                                                    separate A 4 sheet.)</label>
                                                 <input class="form-control" type="file" id="attachment1"
-                                                    name="attachment1" required>
+                                                    name="attachment1">
                                             </div>
                                             <div class="col-12 mb-1 mr-4" style="margin-left: 5%">
                                                 <label
@@ -160,9 +157,9 @@
                                         <div class="form-row mb-1">
                                             <div class="col-12">
                                                 <label class="font-weight-bold text-dark">4.Duties/tasks of SOs deployed at various locations: (To be given in point form in
-                                                    a separate paper) *</label>
+                                                    a separate paper)</label>
                                                 <input class="form-control" type="file" id="attachment2"
-                                                    name="attachment2" required>
+                                                    name="attachment2">
                                             </div>
                                         </div>
                                         <div class="form-row mb-1">
@@ -179,9 +176,9 @@
                                         <div class="form-row mb-1">
                                             <div class="col-12">
                                                 <label class="font-weight-bold text-dark">6.If a requirement exists to deploy additional strengths, state number, rank wise.
-                                                    (Mark in the sketch map additional strengths required at locations concerned) *</label>
+                                                    (Mark in the sketch map additional strengths required at locations concerned)</label>
                                                 <input class="form-control" type="file" id="attachment3"
-                                                    name="attachment3" required>
+                                                    name="attachment3">
                                             </div>
                                         </div>
                                         <div class="form-row mb-1">
@@ -321,7 +318,7 @@
 
                           
                                     <div class="form-group mt-3">
-                                        <button type="button" name="action_button" id="action_button" class="btn btn-outline-primary btn-sm fa-pull-right px-4"><i class="fas fa-plus"></i>&nbsp;Create</button>
+                                        <button type="button" name="action_button" id="action_button" class="btn btn-primary btn-sm fa-pull-right px-4"><i class="fas fa-plus"></i>&nbsp;Create</button>
                                     </div>
                                     <input name="submitBtn" type="submit" value="Save" id="submitBtn" class="d-none">
                                     <input type="hidden" name="action" id="action" value="Add" />
@@ -334,6 +331,7 @@
                 </div>
             </div>
         </div>
+        
         <div class="modal fade" id="confirmModal" data-backdrop="static" data-keyboard="false" tabindex="-1"
              aria-labelledby="staticBackdropLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -936,24 +934,67 @@
 
     <script>
         $(document).ready(function(){
-        
-
             $("#newbusness_link").addClass('navbtnactive');
             $('#security_menu_link').addClass('active');
+ 
+           let employee = $('#investigationofficername');
 
-        // console.log(scripturl);
+            employee.select2({
+                    placeholder: 'Select...',
+                    width: '100%',
+                    allowClear: true,
+                    ajax: {
+                        url: '{{url("employee_list_sel2")}}',
+                        dataType: 'json',
+                        data: function(params) {
+                            return {
+                                term: params.term || '',
+                                page: params.page || 1,
+                            }
+                        },
+                        cache: true
+                    }
+            });
 
             $('#dataTable').DataTable({
-                processing: true,
-                serverSide: true,
+                "destroy": true,
+                "processing": true,
+                "serverSide": true,
+                dom: "<'row'<'col-sm-4 mb-sm-0 mb-2'B><'col-sm-2'l><'col-sm-6'f>>" + "<'row'<'col-sm-12'tr>>" +
+                    "<'row'<'col-sm-5'i><'col-sm-7'p>>",
+                "buttons": [{
+                        extend: 'csv',
+                        className: 'btn btn-success btn-sm',
+                        title: 'Rec Report Details',
+                        text: '<i class="fas fa-file-csv mr-2"></i> CSV',
+                    },
+                    {
+                        extend: 'pdf',
+                        className: 'btn btn-danger btn-sm',
+                        title: 'Rec Report Details',
+                        text: '<i class="fas fa-file-pdf mr-2"></i> PDF',
+                        orientation: 'portrait',
+                        pageSize: 'legal',
+                        customize: function (doc) {
+                            doc.content[1].table.widths = Array(doc.content[1].table.body[0].length + 1).join('*').split('');
+                        }
+                    },
+                    {
+                        extend: 'print',
+                        title: 'Rec Report Details',
+                        className: 'btn btn-primary btn-sm',
+                        text: '<i class="fas fa-print mr-2"></i> Print',
+                        customize: function (win) {
+                            $(win.document.body).find('table')
+                                .addClass('compact')
+                                .css('font-size', 'inherit');
+                        },
+                    },
+                ],
                 ajax: {
-                url: scripturl + '/Security/recreportlist.php',
-
-                type: "POST", // you can use GET
-                // data: {
-                //     },
-
-            },
+                    url: scripturl + '/Security/recreportlist.php',
+                    type: "POST", 
+                },
                 columns: [
                     { data: 'id', name: 'id' },
                     { data: 'address_of_site', name: 'address_of_site' },
@@ -984,41 +1025,32 @@
                         var requesttype = '';
                         var button = '';
 
-                        if (approvel01) {
+                        
                             if (full['approve_01'] == 0) {
-                                    button += ' <button name="appL1" id="' + full['id'] + '" class="appL1 btn btn-outline-danger btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
+                                    button += ' <button name="appL1" id="' + full['id'] + '" class="appL1 btn btn-danger btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
                             }
-                        }
-                        if (approvel02) {
+                       
                             if (full['approve_01'] == 1 && full['approve_02']==0) {
-                                    button += ' <button name="appL2" id="' + full['id'] + '" class="appL2 btn btn-outline-warning btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>'; 
+                                    button += ' <button name="appL2" id="' + full['id'] + '" class="appL2 btn btn-warning btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>'; 
                             }
-                        }
-                        if (approvel03) {
+                       
                             if (full['approve_02'] == 1 && full['approve_03']==0) {
-                                    button += ' <button name="appL3" id="' + full['id'] + '" class="appL3 btn btn-outline-info btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
+                                    button += ' <button name="appL3" id="' + full['id'] + '" class="appL3 btn btn-info btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
                             }
-                        }
+                        
 
                             if (full['approve_03']==1) {
-                                    button += ' <button name="view" id="' + full['id'] + '" class="view btn btn-outline-secondary btn-sm" type="submit"><i class="fas fa-eye"></i></button>';      
+                                    button += ' <button name="view" id="' + full['id'] + '" class="view btn btn-secondary btn-sm" type="submit"><i class="fas fa-eye"></i></button>';      
                             }
 
-                        if (editcheck) {
+                        
                             if (full['approve_status']==0) {
-                                    button += ' <button name="edit" id="' + full['id'] + '" class="edit btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';                      
+                                    button += ' <button name="edit" id="' + full['id'] + '" class="edit btn btn-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';                      
                         }
-                    }
-                        if (statuscheck) {
-                                if (full['status'] == 1) {
-                                    button += ' <a href="recreportstatus/' + full['id'] + '/2 " onclick="return deactive_confirm()" target="_self" class="btn btn-outline-success btn-sm mr-1 "><i class="fas fa-check"></i></a>';
-                                } else {
-                                    button += '&nbsp;<a href="recreportstatus/' + full['id'] + '/1 "  onclick="return active_confirm()" target="_self" class="btn btn-outline-warning btn-sm mr-1 "><i class="fas fa-times"></i></a>';
-                                }
-                        }
-                        if (deletecheck) {
-                            button += ' <button name="delete" id="' + full['id'] + '" class="delete btn btn-outline-danger btn-sm"><i class="far fa-trash-alt"></i></button>';
-                        }
+                    
+                        
+                            button += ' <button name="delete" id="' + full['id'] + '" class="delete btn btn-danger btn-sm"><i class="far fa-trash-alt"></i></button>';
+                        
 
                         return button;
                     }
@@ -1045,119 +1077,111 @@
                 $('#formModal').modal('show');
             });
 
+
             $("#action_button").click(function () {
                 if (!$("#formTitle")[0].checkValidity()) {
                 // If the form is invalid, submit it. The form won't actually submit;
                 // this will just cause the browser to display the native HTML5 error messages.
                 $("#submitBtn").click();
-            } else {
-                // $('#formsubmit').prop('disabled', true).html(
-                    // '<i class="fas fa-circle-notch fa-spin mr-2"></i> Create Order');
+                } else {
+                    // $('#formsubmit').prop('disabled', true).html(
+                        // '<i class="fas fa-circle-notch fa-spin mr-2"></i> Create Order');
 
-                    if ($('#action').val() == 'Add') {
-                        action_url = "{{ route('recreportinsert') }}";
-                    }
-                    if ($('#action').val() == 'Edit') {
-                        action_url = "{{ route('recreportupdate') }}";
-                    }
+                        if ($('#action').val() == 'Add') {
+                            action_url = "{{ route('recreportinsert') }}";
+                        }
+                        if ($('#action').val() == 'Edit') {
+                            action_url = "{{ route('recreportupdate') }}";
+                        }
 
-                    var rowDataArray1 = [];
-                    var rowDataArray2 = [];
-                    var error = false;
+                        var rowDataArray1 = [];
+                        var rowDataArray2 = [];
+                        var error = false;
 
-                    $('#tableorderlist tr').each(function () {
+                        $('#tableorderlist tr').each(function () {
 
-                    var rowData = {
-                                officer: $(this).find("[name='officername']").val(),
-                                appoinment: $(this).find("[name='appointment']").val(),
-                                contact: $(this).find("[name='contact']").val(),            
-                            };
-                            rowDataArray1.push(rowData);
-                        });
-
-                    $('#tableorderlist_rank_wise tr').each(function () {
-
-                    var rowData = {
-                        presentrate_rank_wise: $(this).find("[name='presentrate_rank_wise']").val().replace(/,/g, ''),
-                        proposedrate_rank_wise: $(this).find("[name='proposedrate_rank_wise']").val().replace(/,/g, ''),
-                        proposed_pay_rank_wise: $(this).find("[name='proposed_pay_rank_wise']").val().replace(/,/g, ''),    
-                        job_title: $(this).find("[name='job_title']").text(),              
-                            };
-                            rowDataArray2.push(rowData);
-                    });
-
-                            var companyname = $('#companyname').val();
-                            var faxno = $('#faxno').val();
-                            var address = $('#address').val();
-                            var siteaddress = $('#siteaddress').val();
-                            var sitetelno = $('#sitetelno').val();
-                            var presentdeployment = $('#presentdeployment').val();
-                            var threats = $('#threats').val();
-                            var fire = $('#fire').val();
-                            var accommadation = $('#accommadation').prop('checked') ? 1 : 0;
-                            var waterandlight = $('#waterandlight').prop('checked') ? 1 : 0;
-                            var toiletfacilities = $('#toiletfacilities').prop('checked') ? 1 : 0;
-                            var food = $('#food').prop('checked') ? 1 : 0;
-
-                            var additionaldetails = $('#additionaldetails').val();
-                            var investigationofficername = $('#investigationofficername').val();
-                            var investigationofficerdesignation = $('#investigationofficerdesignation').val();
-                            var hidden_id = $('#hidden_id').val();
-                            // console.log(companyname,faxno,address,siteaddress,sitetelno,presentdeployment,threats,fire,accommadation,waterandlight,toiletfacilities,food,additionaldetails,investigationofficername,investigationofficerdesignation,hidden_id);
-                            // console.log(rowDataArray1);
-                            // console.log(rowDataArray2);
-                            $.ajax({
-                                method: "POST",
-                                dataType: "json",
-                                data: {
-                                    _token: '{{ csrf_token() }}',
-                                    DataArray1: rowDataArray1,
-                                    DataArray2: rowDataArray2,
-                                    companyname: companyname,
-                                    faxno: faxno,
-                                    address: address,
-                                    siteaddress: siteaddress,
-                                    sitetelno: sitetelno,
-                                    presentdeployment: presentdeployment,
-                                    threats: threats,
-                                    fire: fire,
-                                    accommadation: accommadation,
-                                    waterandlight:waterandlight,
-                                    toiletfacilities: toiletfacilities,
-                                    food: food,
-                                    additionaldetails: additionaldetails,
-                                    investigationofficername: investigationofficername,
-                                    investigationofficerdesignation:investigationofficerdesignation,
-                                    hidden_id:hidden_id,
-
-                                },
-                                url: action_url,
-                                success: function (data) { //alert(data);
-                                    var html = '';
-                                    if (data.errors) {
-                                        html = '<div class="alert alert-danger">';
-                                        for (var count = 0; count < data.errors.length; count++) {
-                                            html += '<p>' + data.errors[count] + '</p>';
-                                        }
-                                        html += '</div>';
-                                    }
-                                    if (data.success) {
-                                        uploadAttachment(data.insertID);
-                                        html = '<div class="alert alert-success">' + data.success +
-                                            '</div>';
-                                        // $('#formTitle')[0].reset();
-                                        //$('#titletable').DataTable().ajax.reload();
-                                        // window.location.reload(); // Use window.location.reload()
-                                    }
-
-                                    $('#form_result').html(html);
-                                    // resetfield();
-
-                                }
+                        var rowData = {
+                                    officer: $(this).find("[name='officername']").val(),
+                                    appoinment: $(this).find("[name='appointment']").val(),
+                                    contact: $(this).find("[name='contact']").val(),            
+                                };
+                                rowDataArray1.push(rowData);
                             });
 
-                        }
-        });
+                        $('#tableorderlist_rank_wise tr').each(function () {
+
+                        var rowData = {
+                            presentrate_rank_wise: $(this).find("[name='presentrate_rank_wise']").val().replace(/,/g, ''),
+                            proposedrate_rank_wise: $(this).find("[name='proposedrate_rank_wise']").val().replace(/,/g, ''),
+                            proposed_pay_rank_wise: $(this).find("[name='proposed_pay_rank_wise']").val().replace(/,/g, ''),    
+                            job_title: $(this).find("[name='job_title']").text(),              
+                                };
+                                rowDataArray2.push(rowData);
+                        });
+
+                                var companyname = $('#companyname').val();
+                                var faxno = $('#faxno').val();
+                                var address = $('#address').val();
+                                var siteaddress = $('#siteaddress').val();
+                                var sitetelno = $('#sitetelno').val();
+                                var presentdeployment = $('#presentdeployment').val();
+                                var threats = $('#threats').val();
+                                var fire = $('#fire').val();
+                                var accommadation = $('#accommadation').prop('checked') ? 1 : 0;
+                                var waterandlight = $('#waterandlight').prop('checked') ? 1 : 0;
+                                var toiletfacilities = $('#toiletfacilities').prop('checked') ? 1 : 0;
+                                var food = $('#food').prop('checked') ? 1 : 0;
+
+                                var additionaldetails = $('#additionaldetails').val();
+                                var investigationofficername = $('#investigationofficername').val();
+                                var investigationofficerdesignation = $('#investigationofficerdesignation').val();
+                                var hidden_id = $('#hidden_id').val();
+                                $.ajax({
+                                    method: "POST",
+                                    dataType: "json",
+                                    data: {
+                                        _token: '{{ csrf_token() }}',
+                                        DataArray1: rowDataArray1,
+                                        DataArray2: rowDataArray2,
+                                        companyname: companyname,
+                                        faxno: faxno,
+                                        address: address,
+                                        siteaddress: siteaddress,
+                                        sitetelno: sitetelno,
+                                        presentdeployment: presentdeployment,
+                                        threats: threats,
+                                        fire: fire,
+                                        accommadation: accommadation,
+                                        waterandlight:waterandlight,
+                                        toiletfacilities: toiletfacilities,
+                                        food: food,
+                                        additionaldetails: additionaldetails,
+                                        investigationofficername: investigationofficername,
+                                        investigationofficerdesignation:investigationofficerdesignation,
+                                        hidden_id:hidden_id,
+
+                                    },
+                                    url: action_url,
+                                    success: function (data) { //alert(data);
+                                        var html = '';
+                                        if (data.errors) {
+                                            html = '<div class="alert alert-danger">';
+                                            for (var count = 0; count < data.errors.length; count++) {
+                                                html += '<p>' + data.errors[count] + '</p>';
+                                            }
+                                            html += '</div>';
+                                        }
+                                        if (data.success) {
+                                            uploadAttachment(data.insertID);
+                                            html = '<div class="alert alert-success">' + data.success +
+                                                '</div>';
+                                        }
+                                        $('#form_result').html(html);
+                                    }
+                                });
+
+                            }
+            });
 
             // edit function
             $(document).on('click', '.edit', function () {
@@ -1560,31 +1584,6 @@
             }
         });
 
-        $('#investigationofficername').select2({
-            width: '100%',
-            minimumInputLength: 1,
-            ajax: {
-                url: '{!! route("employee_list_sel2") !!}',
-                type: 'POST',
-                dataType: 'json',
-                data: function (params) {
-                    return {
-                        search: params.term
-                    };
-                },
-                processResults: function (data) {
-                    return {
-                        results: $.map(data, function (item) {
-                            return {
-                                text: item.service_no + ' - ' + item.emp_name_with_initial,
-                                id: item.id
-                            };
-                        })
-                    };
-                }
-            }
-        });
-
           // employee other details get
           $('#investigationofficername').change(function () {
             var employee = $(this).val();
@@ -1608,13 +1607,6 @@
             })
         });
 
-        function deactive_confirm() {
-        return confirm("Are you sure you want to deactive this?");
-    }
-
-    function active_confirm() {
-        return confirm("Are you sure you want to active this?");
-    }
 
     </script>
     <script>

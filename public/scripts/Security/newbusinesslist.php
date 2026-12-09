@@ -33,7 +33,7 @@ $columns = array(
 	array( 'db' => '`u`.`document_no`', 'dt' => 'document_no', 'field' => 'document_no' ),
 	array( 'db' => '`u`.`date`', 'dt' => 'date', 'field' => 'date' ),
 	array( 'db' => '`u`.`client_name`', 'dt' => 'client_name', 'field' => 'client_name' ),
-    array( 'db' => '`ua`.`service_no`', 'dt' => 'service_no', 'field' => 'service_no' ),
+    array( 'db' => '`ua`.`emp_id`', 'dt' => 'emp_id', 'field' => 'emp_id' ),
 	array( 'db' => '`ua`.`emp_name_with_initial`', 'dt' => 'emp_name_with_initial', 'field' => 'emp_name_with_initial' ),
 	array( 'db' => '`u`.`approve_01`', 'dt' => 'approve_01', 'field' => 'approve_01' ),
 	array( 'db' => '`u`.`approve_02`', 'dt' => 'approve_02', 'field' => 'approve_02' ),
@@ -61,7 +61,7 @@ $sql_details = array(
 require('../ssp.customized.class.php' );
 
 $joinQuery = "FROM `newbusinessproposals` AS `u` 
-LEFT JOIN `employees` AS `ua` ON (`ua`.`id` = `u`.`employee_id`)";
+LEFT JOIN `employees` AS `ua` ON (`ua`.`emp_id` = `u`.`employee_id`)";
 
 $extraWhere = "`u`.`status` IN (1, 2)";
 
