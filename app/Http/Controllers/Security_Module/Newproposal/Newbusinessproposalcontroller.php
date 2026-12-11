@@ -14,7 +14,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use PDF;
-use Yajra\Datatables\Facades\Datatables;
 
 class Newbusinessproposalcontroller extends Controller
 {
@@ -22,39 +21,41 @@ class Newbusinessproposalcontroller extends Controller
     {
         $this->middleware('auth');
     }
+
     public function index()
     {
-        
-        $employees = DB::table('employees')->select('employees.*')->get();
+         $permission = Auth::user()->can('Newbusinessproposal-list');
+        if (!$permission) {
+            abort(403);
+        }
 
-        $shifttypes = DB::table('shift_types')->select('shift_types.*')->get();
-        $subcustomer = DB::table('subcustomers')->select('subcustomers.*')->get();
+        $shifttypes = DB::table('shift_types')->select('shift_types.*')->where('deleted', 0)->get();
 
         $titles = DB::table('job_titles')
         ->select('job_titles.*')
-        ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
+        ->where('job_titles.occupation_group_id', 100)
         ->get();
 
         $holidays = DB::table('holiday_types')
         ->select('holiday_types.*')
-        ->where('id', '!=', 6)
+        ->whereBetween('id', [4,9])
         ->get();
 
          $specialholidays = DB::table('holiday_types')
          ->select('holiday_types.*')
-         ->where('holiday_types.id', 6)
+         ->where('holiday_types.id', 8)
          ->get();
 
-        
+        return view('Security.Newbusinessproposal.newbusinessproposal',compact('titles', 'holidays', 'shifttypes','specialholidays'));
 
-
-        return view('Security.Newbusinessproposal.newbusinessproposal',compact('employees','titles', 'holidays', 'shifttypes','subcustomer','specialholidays','approvel01permission','approvel02permission','approvel03permission','listpermission','editpermission','deletepermission','statuspermission','userPermissions'));
     }
-
     
     public function insert(Request $request){
         
-       
+       $permission = Auth::user()->can('Newbusinessproposal-create');
+        if (!$permission) {
+            abort(403);
+        }
 
         $mobilebillpayment = new Newbusinessproposal();
         // $mobilebillpayment->quotation_id = $request->input('quotation');
@@ -101,6 +102,7 @@ class Newbusinessproposalcontroller extends Controller
                 $newbusinessproposaldetail->save();
                 }
         }
+
         $RateArrays = $request->input('RateArrays');
         foreach ($RateArrays as $dataArray) {
             foreach ($dataArray as $dataObject) {
@@ -160,81 +162,20 @@ class Newbusinessproposalcontroller extends Controller
 
     }
 
-    public function requestlist()
+
+    public function edit(Request $request)
     {
-        $types = DB::table('newbusinessproposals')
-            ->join('employees', 'newbusinessproposals.employee_id', '=', 'employees.id')
-            ->select('newbusinessproposals.*','employees.emp_first_name AS emp_first_name')
-            ->whereIn('newbusinessproposals.status', [1, 2])
-            ->get();
 
-            return Datatables::of($types)
-            ->addIndexColumn()
-            ->addColumn('action', function ($row) {
-                $btn = '';
-                $user = Auth::user();
-
-                        $permission = $user->can('Approve-Level-01');
-                        if($permission){
-                            if($row->approve_01 == 0){
-                                $btn .= ' <button name="appL1" id="'.$row->id.'" class="appL1 btn btn-outline-danger btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
-                            }
-                        }
-                        $permission = $user->can('Approve-Level-02');
-                        if($permission){
-                            if($row->approve_01 == 1 && $row->approve_02 == 0){
-                                $btn .= ' <button name="appL2" id="'.$row->id.'" class="appL2 btn btn-outline-warning btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
-                            }
-                        }
-                        $permission = $user->can('Approve-Level-03');
-                        if($permission){
-                            if($row->approve_02 == 1 && $row->approve_03 == 0 ){
-                                $btn .= ' <button name="appL3" id="'.$row->id.'" class="appL3 btn btn-outline-info btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
-                            }
-                        }
-
-                        $permission = $user->can('Newbusinessproposal-edit');
-                        if($permission){
-                            if($row->approve_status == 0){
-                            $btn .= ' <button name="edit" id="'.$row->id.'" class="edit btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';
-                        }
-                    }
-                    if($row->approve_status == 1){
-                        $btn .= ' <button name="view" id="'.$row->id.'" class="view btn btn-outline-secondary btn-sm" type="submit"><i class="fas fa-eye"></i></button>';
-                    }
-
-                    $permission = $user->can('Newbusinessproposal-status');
-                        if($permission){
-                            if($row->status == 1){
-                                $btn .= ' <a href="'.route('newbusinessproposalstatus', ['id' => $row->id, 'stasus' => 2]) .'" onclick="return deactive_confirm()" target="_self" class="btn btn-outline-success btn-sm mr-1 "><i class="fas fa-check"></i></a>';
-                            }else{
-                                $btn .= '&nbsp;<a href="'.route('newbusinessproposalstatus', ['id' => $row->id, 'stasus' => 1]) .'" onclick="return active_confirm()" target="_self" class="btn btn-outline-warning btn-sm mr-1 "><i class="fas fa-times"></i></a>';
-                            }
-                        }
-                        $permission = $user->can('Newbusinessproposal-delete');
-                        if($permission){
-                            $btn .= ' <button name="delete" id="'.$row->id.'" quotation_id="'.$row->quotation_id.'" class="delete btn btn-outline-danger btn-sm"><i class="far fa-trash-alt"></i></button>';
-                        }
-              
-                return $btn;
-            })
-           
-            ->rawColumns(['action'])
-            ->make(true);
-    }
-
-    public function edit(Request $request){
-        // $user = Auth::user();
-        // $permission =$user->can('Newbusinessproposal-edit');
-        // if(!$permission) {
-        //         return response()->json(['error' => 'UnAuthorized'], 401);
-        //     }
+       $permission = Auth::user()->can('Newbusinessproposal-edit');
+        if (!$permission) {
+            abort(403);
+        }
 
         $id = Request('id');
         if (request()->ajax()){
         $data = DB::table('newbusinessproposals')
-        ->leftjoin('employees', 'newbusinessproposals.employee_id', '=', 'employees.id')
-        ->select('newbusinessproposals.*','employees.id AS empid','employees.service_no','employees.emp_name_with_initial')
+        ->leftjoin('employees', 'newbusinessproposals.employee_id', '=', 'employees.emp_id')
+        ->select('newbusinessproposals.*','employees.emp_id AS empid','employees.emp_name_with_initial')
         ->where('newbusinessproposals.id', $id)
         ->get(); 
 
@@ -247,89 +188,92 @@ class Newbusinessproposalcontroller extends Controller
                         );
     
             return response() ->json(['result'=>  $responseData]);
+       }
     }
-    }
+
     private function reqestcountlist($id){
 
         $recordID =$id ;
 
-       $datadetails = DB::table('newbusinessproposals')
-       ->leftjoin('newbusinessproposaldetails', 'newbusinessproposaldetails.newbusinessproposals_id', '=', 'newbusinessproposals.id')
-       ->leftjoin('job_titles', 'newbusinessproposaldetails.job_title_id', '=', 'job_titles.id')
-       ->leftjoin('holiday_types', 'newbusinessproposaldetails.holiday_id', '=', 'holiday_types.id')
-       ->leftjoin('shift_types', 'newbusinessproposaldetails.shift_id', '=', 'shift_types.id')
-       ->select('newbusinessproposals.*', 'job_titles.title AS title','job_titles.id AS title_id', 'holiday_types.name', 'shift_types.shift_name AS shift_name','shift_types.id AS shift_id','newbusinessproposaldetails.count AS count','newbusinessproposaldetails.holiday_id AS holiday_id','newbusinessproposaldetails.shift_id AS shift_id','newbusinessproposaldetails.job_title_id', DB::raw('(newbusinessproposaldetails.id) AS newbusinessproposaldetailsID'))
-       ->where('newbusinessproposaldetails.newbusinessproposals_id', $recordID)
-       ->whereIn('newbusinessproposaldetails.status', [1, 2])
-       ->get(); 
-       
+        $datadetails = DB::table('newbusinessproposals')
+        ->leftjoin('newbusinessproposaldetails', 'newbusinessproposaldetails.newbusinessproposals_id', '=', 'newbusinessproposals.id')
+        ->leftjoin('job_titles', 'newbusinessproposaldetails.job_title_id', '=', 'job_titles.id')
+        ->leftjoin('holiday_types', 'newbusinessproposaldetails.holiday_id', '=', 'holiday_types.id')
+        ->leftjoin('shift_types', 'newbusinessproposaldetails.shift_id', '=', 'shift_types.id')
+        ->select('newbusinessproposals.*', 'job_titles.title AS title','job_titles.id AS title_id', 'holiday_types.name', 'shift_types.shift_name AS shift_name','shift_types.id AS shift_id','newbusinessproposaldetails.count AS count','newbusinessproposaldetails.holiday_id AS holiday_id','newbusinessproposaldetails.shift_id AS shift_id','newbusinessproposaldetails.job_title_id', DB::raw('(newbusinessproposaldetails.id) AS newbusinessproposaldetailsID'))
+        ->where('newbusinessproposaldetails.newbusinessproposals_id', $recordID)
+        ->whereIn('newbusinessproposaldetails.status', [1, 2])
+        ->get(); 
+        
+            $titles = DB::table('job_titles')
+                ->select('job_titles.*')
+                ->where('job_titles.occupation_group_id', 100)
+                ->get();
 
-       $holidays = DB::table('holiday_types')
-    ->select('holiday_types.*')
-    ->where('id', '!=', 6)
-    ->get();
+            $holidays = DB::table('holiday_types')
+                ->select('holiday_types.*')
+                ->whereBetween('id', [4,9])
+                ->get();
 
-$titles = DB::table('job_titles')
-    ->select('job_titles.*')
-    ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
-    ->get();
 
-$rates = DB::table('newbusinessproposal_ratedetails')
-    ->select('newbusinessproposal_ratedetails.*')
-    ->where('newbusinessproposal_ratedetails.newbusinessproposals_id', $recordID)
-    ->get();
+            $holidays = DB::table('holiday_types')
+                ->select('holiday_types.*')
+                ->where('id', '!=', 6)
+                ->get();
 
-$htmlTable = '';
 
-foreach ($titles as $title) {
-    $htmlTable .= '<tr>';
-    $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
-    foreach ($rates as $rate) {
-        if($rate->job_title_id==$title->id){
-            if($rate->rate_type=='shiftrate'){
-            $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input2" onkeyup="calculateTotal2()" rate_type2="shiftrate" jobtitle_id2="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id .'_shiftrate2" name="' . $title->id .'_shiftrate2" value="'.$rate->value.'"></td>';
-        }
-        else{
-            $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input2" onkeyup="checkpricevalidate2();calculateTotal2();" rate_type2="salaryrate" jobtitle_id2="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id . '_salaryrate2" name="' . $title->id. '_salaryrate2" value="'.$rate->value.'"></td>';
-        }
-    }
-    }
-    foreach ($holidays as $holiday) {
-        $dayInputValue = '';
-        $nightInputValue = '';
+            $rates = DB::table('newbusinessproposal_ratedetails')
+                ->select('newbusinessproposal_ratedetails.*')
+                ->where('newbusinessproposal_ratedetails.newbusinessproposals_id', $recordID)
+                ->get();
 
-        foreach ($datadetails as $rowlist) {
-            if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
-                if ($rowlist->shift_id == 2) {
-                    $dayInputValue = $rowlist->count;
-                } elseif ($rowlist->shift_id == 3) {
-                    $nightInputValue = $rowlist->count;
+            $htmlTable = '';
+
+        foreach ($titles as $title) {
+            $htmlTable .= '<tr>';
+            $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
+            foreach ($rates as $rate) {
+                if($rate->job_title_id==$title->id){
+                    if($rate->rate_type=='shiftrate'){
+                    $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input2" onkeyup="calculateTotal2()" rate_type2="shiftrate" jobtitle_id2="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id .'_shiftrate2" name="' . $title->id .'_shiftrate2" value="'.$rate->value.'"></td>';
+                }
+                else{
+                    $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input2" onkeyup="checkpricevalidate2();calculateTotal2();" rate_type2="salaryrate" jobtitle_id2="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id . '_salaryrate2" name="' . $title->id. '_salaryrate2" value="'.$rate->value.'"></td>';
                 }
             }
+            }
+            foreach ($holidays as $holiday) {
+                $dayInputValue = '';
+                $nightInputValue = '';
+
+                foreach ($datadetails as $rowlist) {
+                    if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
+                        if ($rowlist->shift_id == 2) {
+                            $dayInputValue = $rowlist->count;
+                        } elseif ($rowlist->shift_id == 3) {
+                            $nightInputValue = $rowlist->count;
+                        }
+                    }
+                }
+
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input2" onkeyup="calculateTotal2()" jobtitle_id2="' . $title->id . '" shift_id2="2" holiday_id2="' . $holiday->id . '" data-holiday2="' . $holiday->name . '" data-time2="day" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_day2" name="' . $title->title . $holiday->name . '_day2" value="' . $dayInputValue . '"></td>';
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input2" onkeyup="calculateTotal2()" jobtitle_id2="' . $title->id . '" shift_id2="3" holiday_id2="' . $holiday->id . '" data-holiday2="' . $holiday->name . '" data-time2="night" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_night2" name="' . $title->title . $holiday->name . '_night2" value="' . $nightInputValue . '"></td>';
+            }
+
+
+            $htmlTable .= '</tr>';
         }
 
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input2" onkeyup="calculateTotal2()" jobtitle_id2="' . $title->id . '" shift_id2="2" holiday_id2="' . $holiday->id . '" data-holiday2="' . $holiday->name . '" data-time2="day" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_day2" name="' . $title->title . $holiday->name . '_day2" value="' . $dayInputValue . '"></td>';
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input2" onkeyup="calculateTotal2()" jobtitle_id2="' . $title->id . '" shift_id2="3" holiday_id2="' . $holiday->id . '" data-holiday2="' . $holiday->name . '" data-time2="night" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_night2" name="' . $title->title . $holiday->name . '_night2" value="' . $nightInputValue . '"></td>';
+        return $htmlTable;
     }
 
-
-    $htmlTable .= '</tr>';
-}
-
-return $htmlTable;
-
-
-   }
-
     public function update(Request $request){
-        $user = Auth::user();
+        $permission = Auth::user()->can('Newbusinessproposal-edit');
+        if (!$permission) {
+            abort(403);
+        }
        
-        $permission =$user->can('Newbusinessproposal-edit');
-        if(!$permission) {
-                return response()->json(['error' => 'UnAuthorized'], 401);
-            }
-       
-            $current_date_time = Carbon::now()->toDateTimeString();
+        $current_date_time = Carbon::now()->toDateTimeString();
 
         $id =  $request->hidden_id ;
         $form_data = array(
@@ -439,16 +383,16 @@ return $htmlTable;
         return response()->json(['status' => 1, 'message' => 'New Business Proposal is Successfully Updated']);
     }
 
+
+
     public function delete(Request $request){
 
-        $user = Auth::user();
-      
-        $permission =$user->can('Newbusinessproposal-delete');
-        if(!$permission) {
-                return response()->json(['error' => 'UnAuthorized'], 401);
-            }
+       $permission = Auth::user()->can('Newbusinessproposal-delete');
+        if (!$permission) {
+            abort(403);
+        }
         
-            $id = Request('id');
+        $id = Request('id');
         $current_date_time = Carbon::now()->toDateTimeString();
         $form_data = array(
             'status' =>  '3',
@@ -469,13 +413,9 @@ return $htmlTable;
 
     }
 
-    public function approvel_details(Request $request){
-        // $commen= new Commen();
-        // $userPermissions = $commen->Allpermission();
-        // if (!in_array('Approve-Level-01', $userPermissions) && !in_array('Approve-Level-02', $userPermissions) && !in_array('Approve-Level-03', $userPermissions)) {
-        //     return response()->json(['error' => 'Unauthorized'], 401);
-        // }  
 
+    public function approvel_details(Request $request){
+       
         $id = Request('id');
         if (request()->ajax()){
         $data = DB::table('newbusinessproposals')
@@ -493,8 +433,9 @@ return $htmlTable;
                         );
     
             return response() ->json(['result'=>  $responseData]);
+      }
     }
-    }
+
     private function app_reqestcountlist($id){
 
         $recordID =$id ;
@@ -510,174 +451,176 @@ return $htmlTable;
        ->get(); 
        
 
-       $holidays = DB::table('holiday_types')
-    ->select('holiday_types.*')
-    ->where('id', '!=', 6)
-    ->get();
+        $titles = DB::table('job_titles')
+                ->select('job_titles.*')
+                ->where('job_titles.occupation_group_id', 100)
+                ->get();
 
-$titles = DB::table('job_titles')
-    ->select('job_titles.*')
-    ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
-    ->get();
+            $holidays = DB::table('holiday_types')
+                ->select('holiday_types.*')
+                ->whereBetween('id', [4,9])
+                ->get();
 
-$rates = DB::table('newbusinessproposal_ratedetails')
-    ->select('newbusinessproposal_ratedetails.*')
-    ->where('newbusinessproposal_ratedetails.newbusinessproposals_id', $recordID)
-    ->get();
 
-$htmlTable = '';
+            $holidays = DB::table('holiday_types')
+                ->select('holiday_types.*')
+                ->where('id', '!=', 6)
+                ->get();
 
-foreach ($titles as $title) {
-    $htmlTable .= '<tr>';
-    $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
-    foreach ($rates as $rate) {
-        if($rate->job_title_id==$title->id){
-            if($rate->rate_type=='shiftrate'){
-            $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_rate-input"  app_rate_type="shiftrate" app_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="app_' . $title->id .'_shiftrate" name="app_' . $title->id .'_shiftrate" value="'.$rate->value.'" readonly></td>';
-        }
-        else{
-            $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_rate-input" app_rate_type="salaryrate" app_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="app_' . $title->id . '_salaryrate" name="app_' . $title->id. '_salaryrate" value="'.$rate->value.'" readonly></td>';
-        }
-    }
-    }
-    foreach ($holidays as $holiday) {
-        $dayInputValue = '';
-        $nightInputValue = '';
 
-        foreach ($datadetails as $rowlist) {
-            if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
-                if ($rowlist->shift_id == 2) {
-                    $dayInputValue = $rowlist->count;
-                } elseif ($rowlist->shift_id == 3) {
-                    $nightInputValue = $rowlist->count;
+
+        $rates = DB::table('newbusinessproposal_ratedetails')
+            ->select('newbusinessproposal_ratedetails.*')
+            ->where('newbusinessproposal_ratedetails.newbusinessproposals_id', $recordID)
+            ->get();
+
+        $htmlTable = '';
+
+        foreach ($titles as $title) {
+            $htmlTable .= '<tr>';
+            $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
+            foreach ($rates as $rate) {
+                if($rate->job_title_id==$title->id){
+                    if($rate->rate_type=='shiftrate'){
+                    $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_rate-input"  app_rate_type="shiftrate" app_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="app_' . $title->id .'_shiftrate" name="app_' . $title->id .'_shiftrate" value="'.$rate->value.'" readonly></td>';
+                }
+                else{
+                    $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_rate-input" app_rate_type="salaryrate" app_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="app_' . $title->id . '_salaryrate" name="app_' . $title->id. '_salaryrate" value="'.$rate->value.'" readonly></td>';
                 }
             }
+            }
+            foreach ($holidays as $holiday) {
+                $dayInputValue = '';
+                $nightInputValue = '';
+
+                foreach ($datadetails as $rowlist) {
+                    if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
+                        if ($rowlist->shift_id == 2) {
+                            $dayInputValue = $rowlist->count;
+                        } elseif ($rowlist->shift_id == 3) {
+                            $nightInputValue = $rowlist->count;
+                        }
+                    }
+                }
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_holiday-input" app_jobtitle_id="' . $title->id . '" app_shift_id="2" app_holiday_id="' . $holiday->id . '" app_data-holiday="' . $holiday->name . '" app_data-time="day" style="width: 55px; border: none; background-color: transparent" id="app_' . $title->title . $holiday->name . '_day" name="app_' . $title->title . $holiday->name . '_day" value="' . $dayInputValue . '" readonly></td>';
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_holiday-input" app_jobtitle_id="' . $title->id . '" app_shift_id="3" app_holiday_id="' . $holiday->id . '" app_data-holiday="' . $holiday->name . '" app_data-time="night" style="width: 55px; border: none; background-color: transparent" id="app_' . $title->title . $holiday->name . '_night" name="app_' . $title->title . $holiday->name . '_night" value="' . $nightInputValue . '" readonly></td>';
+            }
+
+
+            $htmlTable .= '</tr>';
         }
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_holiday-input" app_jobtitle_id="' . $title->id . '" app_shift_id="2" app_holiday_id="' . $holiday->id . '" app_data-holiday="' . $holiday->name . '" app_data-time="day" style="width: 55px; border: none; background-color: transparent" id="app_' . $title->title . $holiday->name . '_day" name="app_' . $title->title . $holiday->name . '_day" value="' . $dayInputValue . '" readonly></td>';
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center app_holiday-input" app_jobtitle_id="' . $title->id . '" app_shift_id="3" app_holiday_id="' . $holiday->id . '" app_data-holiday="' . $holiday->name . '" app_data-time="night" style="width: 55px; border: none; background-color: transparent" id="app_' . $title->title . $holiday->name . '_night" name="app_' . $title->title . $holiday->name . '_night" value="' . $nightInputValue . '" readonly></td>';
+
+        return $htmlTable;
     }
 
 
-    $htmlTable .= '</tr>';
-}
 
-return $htmlTable;
+    public function view_details(Request $request){
 
-
-   }
-
-   public function view_details(Request $request){
-    $commen= new Commen();
-            $userPermissions = $commen->Allpermission();
-            if (!in_array('Newbusinessproposal-list', $userPermissions)) {
-                return response()->json(['error' => 'Unauthorized'], 401);
-            }
-    $id = Request('id');
-    if (request()->ajax()){
-    $data = DB::table('newbusinessproposals')
-    ->leftjoin('employees', 'newbusinessproposals.employee_id', '=', 'employees.id')
-    ->leftJoin('users as user1', 'newbusinessproposals.approve_01_by', '=', 'user1.id')
-    ->leftJoin('users as user2', 'newbusinessproposals.approve_02_by', '=', 'user2.id')
-    ->leftJoin('users as user3', 'newbusinessproposals.approve_03_by', '=', 'user3.id')
-    ->leftJoin('employees as emp2', 'user1.emp_id', '=', 'emp2.id')
-    ->leftJoin('employees as emp3', 'user2.emp_id', '=', 'emp3.id')
-    ->leftJoin('employees as emp4', 'user3.emp_id', '=', 'emp4.id')
-    ->leftJoin('job_titles as job_titles1', 'emp2.emp_job_code', '=', 'job_titles1.id')
-    ->leftJoin('job_titles as job_titles2', 'emp3.emp_job_code', '=', 'job_titles2.id')
-    ->leftJoin('job_titles as job_titles3', 'emp4.emp_job_code', '=', 'job_titles3.id')
-    ->select('newbusinessproposals.*','employees.id AS empid','employees.service_no','employees.emp_name_with_initial','emp2.emp_name_with_initial AS first_app_emp','emp3.emp_name_with_initial AS second_app_emp','emp4.emp_name_with_initial AS third_app_emp','job_titles1.title AS approveldesignation1','job_titles2.title AS approveldesignation2','job_titles3.title AS approveldesignation3')
-    ->where('newbusinessproposals.id', $id)
-    ->get(); 
+        $id = Request('id');
+        if (request()->ajax()){
+        $data = DB::table('newbusinessproposals')
+        ->leftjoin('employees', 'newbusinessproposals.employee_id', '=', 'employees.id')
+        ->leftJoin('users as user1', 'newbusinessproposals.approve_01_by', '=', 'user1.id')
+        ->leftJoin('users as user2', 'newbusinessproposals.approve_02_by', '=', 'user2.id')
+        ->leftJoin('users as user3', 'newbusinessproposals.approve_03_by', '=', 'user3.id')
+        ->leftJoin('employees as emp2', 'user1.emp_id', '=', 'emp2.id')
+        ->leftJoin('employees as emp3', 'user2.emp_id', '=', 'emp3.id')
+        ->leftJoin('employees as emp4', 'user3.emp_id', '=', 'emp4.id')
+        ->leftJoin('job_titles as job_titles1', 'emp2.emp_job_code', '=', 'job_titles1.id')
+        ->leftJoin('job_titles as job_titles2', 'emp3.emp_job_code', '=', 'job_titles2.id')
+        ->leftJoin('job_titles as job_titles3', 'emp4.emp_job_code', '=', 'job_titles3.id')
+        ->select('newbusinessproposals.*','employees.id AS empid','employees.service_no','employees.emp_name_with_initial','emp2.emp_name_with_initial AS first_app_emp','emp3.emp_name_with_initial AS second_app_emp','emp4.emp_name_with_initial AS third_app_emp','job_titles1.title AS approveldesignation1','job_titles2.title AS approveldesignation2','job_titles3.title AS approveldesignation3')
+        ->where('newbusinessproposals.id', $id)
+        ->get(); 
 
 
-   $requestlist = $this->view_reqestcountlist($id); 
+        $requestlist = $this->view_reqestcountlist($id); 
 
-                    $responseData = array(
-                        'mainData' => $data[0],
-                        'requestdata' => $requestlist,
-                    );
+                            $responseData = array(
+                                'mainData' => $data[0],
+                                'requestdata' => $requestlist,
+                            );
 
-        return response() ->json(['result'=>  $responseData]);
-}
-}
-private function view_reqestcountlist($id){
-
-    $recordID =$id ;
-
-   $datadetails = DB::table('newbusinessproposals')
-   ->leftjoin('newbusinessproposaldetails', 'newbusinessproposaldetails.newbusinessproposals_id', '=', 'newbusinessproposals.id')
-   ->leftjoin('job_titles', 'newbusinessproposaldetails.job_title_id', '=', 'job_titles.id')
-   ->leftjoin('holiday_types', 'newbusinessproposaldetails.holiday_id', '=', 'holiday_types.id')
-   ->leftjoin('shift_types', 'newbusinessproposaldetails.shift_id', '=', 'shift_types.id')
-   ->select('newbusinessproposals.*', 'job_titles.title AS title','job_titles.id AS title_id', 'holiday_types.name', 'shift_types.shift_name AS shift_name','shift_types.id AS shift_id','newbusinessproposaldetails.count AS count','newbusinessproposaldetails.holiday_id AS holiday_id','newbusinessproposaldetails.shift_id AS shift_id','newbusinessproposaldetails.job_title_id', DB::raw('(newbusinessproposaldetails.id) AS newbusinessproposaldetailsID'))
-   ->where('newbusinessproposaldetails.newbusinessproposals_id', $recordID)
-   ->whereIn('newbusinessproposaldetails.status', [1, 2])
-   ->get(); 
-   
-
-   $holidays = DB::table('holiday_types')
-->select('holiday_types.*')
-->where('id', '!=', 6)
-->get();
-
-$titles = DB::table('job_titles')
-->select('job_titles.*')
-->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
-->get();
-
-$rates = DB::table('newbusinessproposal_ratedetails')
-->select('newbusinessproposal_ratedetails.*')
-->where('newbusinessproposal_ratedetails.newbusinessproposals_id', $recordID)
-->get();
-
-$htmlTable = '';
-
-foreach ($titles as $title) {
-$htmlTable .= '<tr>';
-$htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
-foreach ($rates as $rate) {
-    if($rate->job_title_id==$title->id){
-        if($rate->rate_type=='shiftrate'){
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_rate-input"  view_rate_type="shiftrate" view_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="view_' . $title->id .'_shiftrate" name="view_' . $title->id .'_shiftrate" value="'.$rate->value.'" readonly></td>';
-    }
-    else{
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_rate-input" view_rate_type="salaryrate" view_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="view_' . $title->id . '_salaryrate" name="view_' . $title->id. '_salaryrate" value="'.$rate->value.'" readonly></td>';
-    }
-}
-}
-foreach ($holidays as $holiday) {
-    $dayInputValue = '';
-    $nightInputValue = '';
-
-    foreach ($datadetails as $rowlist) {
-        if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
-            if ($rowlist->shift_id == 2) {
-                $dayInputValue = $rowlist->count;
-            } elseif ($rowlist->shift_id == 3) {
-                $nightInputValue = $rowlist->count;
-            }
+                return response() ->json(['result'=>  $responseData]);
         }
     }
-    $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_holiday-input" view_jobtitle_id="' . $title->id . '" view_shift_id="2" view_holiday_id="' . $holiday->id . '" view_data-holiday="' . $holiday->name . '" view_data-time="day" style="width: 55px; border: none; background-color: transparent" id="view_' . $title->title . $holiday->name . '_day" name="view_' . $title->title . $holiday->name . '_day" value="' . $dayInputValue . '" readonly></td>';
-    $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_holiday-input" view_jobtitle_id="' . $title->id . '" view_shift_id="3" view_holiday_id="' . $holiday->id . '" view_data-holiday="' . $holiday->name . '" view_data-time="night" style="width: 55px; border: none; background-color: transparent" id="view_' . $title->title . $holiday->name . '_night" name="view_' . $title->title . $holiday->name . '_night" value="' . $nightInputValue . '" readonly></td>';
-}
+
+    private function view_reqestcountlist($id){
+
+        $recordID =$id ;
+
+        $datadetails = DB::table('newbusinessproposals')
+        ->leftjoin('newbusinessproposaldetails', 'newbusinessproposaldetails.newbusinessproposals_id', '=', 'newbusinessproposals.id')
+        ->leftjoin('job_titles', 'newbusinessproposaldetails.job_title_id', '=', 'job_titles.id')
+        ->leftjoin('holiday_types', 'newbusinessproposaldetails.holiday_id', '=', 'holiday_types.id')
+        ->leftjoin('shift_types', 'newbusinessproposaldetails.shift_id', '=', 'shift_types.id')
+        ->select('newbusinessproposals.*', 'job_titles.title AS title','job_titles.id AS title_id', 'holiday_types.name', 'shift_types.shift_name AS shift_name','shift_types.id AS shift_id','newbusinessproposaldetails.count AS count','newbusinessproposaldetails.holiday_id AS holiday_id','newbusinessproposaldetails.shift_id AS shift_id','newbusinessproposaldetails.job_title_id', DB::raw('(newbusinessproposaldetails.id) AS newbusinessproposaldetailsID'))
+        ->where('newbusinessproposaldetails.newbusinessproposals_id', $recordID)
+        ->whereIn('newbusinessproposaldetails.status', [1, 2])
+        ->get(); 
+        
+
+        $holidays = DB::table('holiday_types')
+        ->select('holiday_types.*')
+        ->where('id', '!=', 6)
+        ->get();
+
+        $titles = DB::table('job_titles')
+        ->select('job_titles.*')
+        ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
+        ->get();
+
+        $rates = DB::table('newbusinessproposal_ratedetails')
+        ->select('newbusinessproposal_ratedetails.*')
+        ->where('newbusinessproposal_ratedetails.newbusinessproposals_id', $recordID)
+        ->get();
+
+        $htmlTable = '';
+
+        foreach ($titles as $title) {
+        $htmlTable .= '<tr>';
+        $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
+        foreach ($rates as $rate) {
+            if($rate->job_title_id==$title->id){
+                if($rate->rate_type=='shiftrate'){
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_rate-input"  view_rate_type="shiftrate" view_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="view_' . $title->id .'_shiftrate" name="view_' . $title->id .'_shiftrate" value="'.$rate->value.'" readonly></td>';
+            }
+            else{
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_rate-input" view_rate_type="salaryrate" view_jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="view_' . $title->id . '_salaryrate" name="view_' . $title->id. '_salaryrate" value="'.$rate->value.'" readonly></td>';
+            }
+        }
+        }
+        
+        foreach ($holidays as $holiday) {
+            $dayInputValue = '';
+            $nightInputValue = '';
+
+            foreach ($datadetails as $rowlist) {
+                if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
+                    if ($rowlist->shift_id == 2) {
+                        $dayInputValue = $rowlist->count;
+                    } elseif ($rowlist->shift_id == 3) {
+                        $nightInputValue = $rowlist->count;
+                    }
+                }
+            }
+            $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_holiday-input" view_jobtitle_id="' . $title->id . '" view_shift_id="2" view_holiday_id="' . $holiday->id . '" view_data-holiday="' . $holiday->name . '" view_data-time="day" style="width: 55px; border: none; background-color: transparent" id="view_' . $title->title . $holiday->name . '_day" name="view_' . $title->title . $holiday->name . '_day" value="' . $dayInputValue . '" readonly></td>';
+            $htmlTable .= '<td class="text-center"><input type="number" class="text-center view_holiday-input" view_jobtitle_id="' . $title->id . '" view_shift_id="3" view_holiday_id="' . $holiday->id . '" view_data-holiday="' . $holiday->name . '" view_data-time="night" style="width: 55px; border: none; background-color: transparent" id="view_' . $title->title . $holiday->name . '_night" name="view_' . $title->title . $holiday->name . '_night" value="' . $nightInputValue . '" readonly></td>';
+        }
 
 
-$htmlTable .= '</tr>';
-}
+        $htmlTable .= '</tr>';
+        }
 
-return $htmlTable;
+        return $htmlTable;
 
 
-}
+    }
+
+
 
     public function approve(Request $request){
-
-        $commen= new Commen();
-        $userPermissions = $commen->Allpermission();
-        if (!in_array('Approve-Level-01', $userPermissions) && !in_array('Approve-Level-02', $userPermissions) && !in_array('Approve-Level-03', $userPermissions)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
-        }  
        
         $id = Request('id');
          $applevel = Request('applevel');
@@ -721,14 +664,10 @@ return $htmlTable;
     }
 
 
+
     public function status($id,$statusid){
         $user = Auth::user();
        
-       
-        $permission =$user->can('Newbusinessproposal-status');
-        if(!$permission) {
-                return response()->json(['error' => 'UnAuthorized'], 401);
-            }
 
 
         if($statusid == 1){
@@ -752,6 +691,8 @@ return $htmlTable;
         }
 
     }
+
+
 
     public function newbusinessgetvat(Request $request){
 
@@ -777,6 +718,7 @@ return $htmlTable;
         }
     
     }
+
     public function getdocno(Request $request){
     
         $data1 = DB::table('newbusinessproposals')
@@ -818,7 +760,6 @@ return $htmlTable;
 
     }
 
-
     public function getquotationdetails(Request $request){
       
         $recordID = Request('id');
@@ -846,60 +787,58 @@ return $htmlTable;
         }
 
        $holidays = DB::table('holiday_types')
-    ->select('holiday_types.*')
-    ->where('id', '!=', 6)
-    ->get();
+        ->select('holiday_types.*')
+        ->where('id', '!=', 6)
+        ->get();
 
-    $titles = DB::table('job_titles')
-    ->select('job_titles.*')
-    ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
-    ->get();
+        $titles = DB::table('job_titles')
+        ->select('job_titles.*')
+        ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
+        ->get();
 
-    $rates = DB::table('quotation_ratedetails')
-    ->select('quotation_ratedetails.*')
-    ->where('quotation_ratedetails.quotation_id', $recordID)
-    ->get();
+        $rates = DB::table('quotation_ratedetails')
+        ->select('quotation_ratedetails.*')
+        ->where('quotation_ratedetails.quotation_id', $recordID)
+        ->get();
 
-$htmlTable = '';
+        $htmlTable = '';
 
-foreach ($titles as $title) {
-    $htmlTable .= '<tr>';
-    $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
-    foreach ($rates as $rate) {
-        if($rate->job_title_id==$title->id){
-            if($rate->rate_type=='shiftrate'){
-            $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input" rate_type="shiftrate" jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id .'_shiftrate" name="' . $title->id .'_shiftrate" value="'.$rate->value.'" readonly></td>';
-        }
-        else{
-            $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input salaryrate-input" onkeyup="checkpricevalidate()"  rate_type="salaryrate" jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id . '_salaryrate" name="' . $title->id. '_salaryrate" value="'.$rate->value.'" ></td>';
-        }
-    }
-    }
-    foreach ($holidays as $holiday) {
-        $dayInputValue = '';
-        $nightInputValue = '';
-
-        foreach ($datadetails as $rowlist) {
-            if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
-                if ($rowlist->shift_id == 2) {
-                    $dayInputValue = $rowlist->count;
-                } elseif ($rowlist->shift_id == 3) {
-                    $nightInputValue = $rowlist->count;
+        foreach ($titles as $title) {
+            $htmlTable .= '<tr>';
+            $htmlTable .= '<th id="' . $title->id . '">' . $title->title . '</th>';
+            foreach ($rates as $rate) {
+                if($rate->job_title_id==$title->id){
+                    if($rate->rate_type=='shiftrate'){
+                    $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input" rate_type="shiftrate" jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id .'_shiftrate" name="' . $title->id .'_shiftrate" value="'.$rate->value.'" readonly></td>';
+                }
+                else{
+                    $htmlTable .= '<td class="text-center"><input type="number" class="text-center rate-input salaryrate-input" onkeyup="checkpricevalidate()"  rate_type="salaryrate" jobtitle_id="' . $title->id . '" style="width: 70px;border: none; background-color: transparent" id="' . $title->id . '_salaryrate" name="' . $title->id. '_salaryrate" value="'.$rate->value.'" ></td>';
                 }
             }
+            }
+            foreach ($holidays as $holiday) {
+                $dayInputValue = '';
+                $nightInputValue = '';
+
+                foreach ($datadetails as $rowlist) {
+                    if ($rowlist->title_id == $title->id && $rowlist->holiday_id == $holiday->id) {
+                        if ($rowlist->shift_id == 2) {
+                            $dayInputValue = $rowlist->count;
+                        } elseif ($rowlist->shift_id == 3) {
+                            $nightInputValue = $rowlist->count;
+                        }
+                    }
+                }
+
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input" jobtitle_id="' . $title->id . '" shift_id="2" holiday_id="' . $holiday->id . '" data-holiday="' . $holiday->name . '" data-time="day" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_day" name="' . $title->title . $holiday->name . '_day" value="' . $dayInputValue . '" readonly></td>';
+                $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input" jobtitle_id="' . $title->id . '" shift_id="3" holiday_id="' . $holiday->id . '" data-holiday="' . $holiday->name . '" data-time="night" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_night" name="' . $title->title . $holiday->name . '_night" value="' . $nightInputValue . '" readonly></td>';
+            }
+
+
+            $htmlTable .= '</tr>';
         }
+        return response() ->json(['result'=> $htmlTable,'vat_precentage'=>$vatprecentage,'sscl_precentage'=>$ssclprecentage,'clientname'=>$clientname,'address'=>$address,'fromdate'=>$fromdate,'todate'=>$todate,'holidays'=>$holidaycount,'specialholidays'=>$specialholidays]);
 
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input" jobtitle_id="' . $title->id . '" shift_id="2" holiday_id="' . $holiday->id . '" data-holiday="' . $holiday->name . '" data-time="day" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_day" name="' . $title->title . $holiday->name . '_day" value="' . $dayInputValue . '" readonly></td>';
-        $htmlTable .= '<td class="text-center"><input type="number" class="text-center holiday-input" jobtitle_id="' . $title->id . '" shift_id="3" holiday_id="' . $holiday->id . '" data-holiday="' . $holiday->name . '" data-time="night" style="width: 55px; border: none; background-color: transparent" id="' . $title->title . $holiday->name . '_night" name="' . $title->title . $holiday->name . '_night" value="' . $nightInputValue . '" readonly></td>';
-    }
-
-
-    $htmlTable .= '</tr>';
-}
-return response() ->json(['result'=> $htmlTable,'vat_precentage'=>$vatprecentage,'sscl_precentage'=>$ssclprecentage,'clientname'=>$clientname,'address'=>$address,'fromdate'=>$fromdate,'todate'=>$todate,'holidays'=>$holidaycount,'specialholidays'=>$specialholidays]);
-
-
-      
     }
   
 }

@@ -125,7 +125,6 @@ Route::post('/branchcontactdelete' ,'Security_Module\Master\Branchcontactcontrol
 
 // New Business Proposal controller routes
 Route::get('/newbusinessproposal' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@index')->name('newbusinessproposal');
-Route::get('/newbusinessproposallist' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@requestlist')->name('newbusinessproposallist');
 Route::post('/newbusinessproposalinsert' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@insert')->name('newbusinessproposalinsert');
 Route::post('/newbusinessproposaledit' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@edit')->name('newbusinessproposaledit');
 Route::post('/newbusinessproposalupdate' ,'Security_Module\Newproposal\Newbusinessproposalcontroller@update')->name('newbusinessproposalupdate');
@@ -157,7 +156,6 @@ Route::post('/recreportprint' ,'Security_Module\Newproposal\RecReportcontroller@
 
 // Quotation controller routes
 Route::get('/quotation' ,'Security_Module\Newproposal\QuotationController@index')->name('quotation');
-Route::get('/quotationlist' ,'Security_Module\Newproposal\QuotationController@requestlist')->name('quotationlist');
 Route::post('/quotationinsert' ,'Security_Module\Newproposal\QuotationController@insert')->name('quotationinsert');
 Route::post('/quotationedit' ,'Security_Module\Newproposal\QuotationController@edit')->name('quotationedit');
 Route::post('/quotationupdate' ,'Security_Module\Newproposal\QuotationController@update')->name('quotationupdate');
