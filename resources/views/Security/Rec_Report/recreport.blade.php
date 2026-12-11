@@ -125,7 +125,7 @@
                                             <div class="col-12">
                                                 <label class="font-weight-bold text-dark">3.Details to be provided in a
                                                     sketch map of site (Sketch map to be provided in a
-                                                    separate A 4 sheet.)</label>
+                                                    separate A 4 sheet.)*</label>
                                                 <input class="form-control" type="file" id="attachment1"
                                                     name="attachment1">
                                             </div>
@@ -157,7 +157,7 @@
                                         <div class="form-row mb-1">
                                             <div class="col-12">
                                                 <label class="font-weight-bold text-dark">4.Duties/tasks of SOs deployed at various locations: (To be given in point form in
-                                                    a separate paper)</label>
+                                                    a separate paper)*</label>
                                                 <input class="form-control" type="file" id="attachment2"
                                                     name="attachment2">
                                             </div>
@@ -176,7 +176,7 @@
                                         <div class="form-row mb-1">
                                             <div class="col-12">
                                                 <label class="font-weight-bold text-dark">6.If a requirement exists to deploy additional strengths, state number, rank wise.
-                                                    (Mark in the sketch map additional strengths required at locations concerned)</label>
+                                                    (Mark in the sketch map additional strengths required at locations concerned)*</label>
                                                 <input class="form-control" type="file" id="attachment3"
                                                     name="attachment3">
                                             </div>

@@ -29,7 +29,7 @@ class Newbusinessproposalcontroller extends Controller
             abort(403);
         }
 
-        $shifttypes = DB::table('shift_types')->select('shift_types.*')->get();
+        $shifttypes = DB::table('shift_types')->select('shift_types.*')->where('deleted', 0)->get();
 
         $titles = DB::table('job_titles')
         ->select('job_titles.*')
@@ -718,6 +718,7 @@ class Newbusinessproposalcontroller extends Controller
         }
     
     }
+
     public function getdocno(Request $request){
     
         $data1 = DB::table('newbusinessproposals')
@@ -759,7 +760,6 @@ class Newbusinessproposalcontroller extends Controller
 
     }
 
-    
     public function getquotationdetails(Request $request){
       
         $recordID = Request('id');

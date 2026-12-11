@@ -156,7 +156,6 @@ Route::post('/recreportprint' ,'Security_Module\Newproposal\RecReportcontroller@
 
 // Quotation controller routes
 Route::get('/quotation' ,'Security_Module\Newproposal\QuotationController@index')->name('quotation');
-Route::get('/quotationlist' ,'Security_Module\Newproposal\QuotationController@requestlist')->name('quotationlist');
 Route::post('/quotationinsert' ,'Security_Module\Newproposal\QuotationController@insert')->name('quotationinsert');
 Route::post('/quotationedit' ,'Security_Module\Newproposal\QuotationController@edit')->name('quotationedit');
 Route::post('/quotationupdate' ,'Security_Module\Newproposal\QuotationController@update')->name('quotationupdate');
