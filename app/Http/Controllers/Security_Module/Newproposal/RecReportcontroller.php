@@ -2,526 +2,303 @@
 
 namespace App\Http\Controllers\Security_Module\Newproposal;
 
-use App\Commen;
 use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Security_module\Rec_report;
 use App\Security_module\Rec_report_clientdetail;
 use App\Security_module\Rec_report_rankdetail;
+use Illuminate\Support\Str;
 use Auth;
 use Carbon\Carbon;
-use Datatables;
 use DB;
 use PDF;
 
 class RecReportcontroller extends Controller
 {
+    private const RANK_NAMES = [
+        26 => 'OIC',
+        28 => 'SSO(Armed)',
+        29 => 'SSO(Un Armed)',
+        30 => 'JSO',
+        31 => 'LSO',
+    ];
+
     public function __construct()
     {
         $this->middleware('auth');
     }
+
     public function index()
     {
-      $permission = Auth::user()->can('RecReport-list');
+        $permission = Auth::user()->can('RecReport-list');
         if (!$permission) {
             abort(403);
-        }   
+        }
+
         return view('Security.Rec_Report.recreport');
     }
 
     public function insert(Request $request)
     {
-      $permission = Auth::user()->can('RecReport-create');
+        $permission = Auth::user()->can('RecReport-create');
         if (!$permission) {
             abort(403);
         }
 
+        $this->validate($request, [
+            'companyname' => 'required',
+            'DataArray1' => 'required|array',
+            'DataArray1.*.officer' => 'required',
+            'DataArray2' => 'required|array',
+            'DataArray2.*.job_title' => 'required|integer',
+        ]);
+
+        $requestID = DB::transaction(function () use ($request) {
             $rec_report = new Rec_report();
-            $rec_report->company_name = $request->input('companyname');
-            $rec_report->fax_no = $request->input('faxno');
-            $rec_report->address = $request->input('address'); 
-            $rec_report->address_of_site = $request->input('siteaddress'); 
-            $rec_report->tel_no = $request->input('sitetelno');
-            $rec_report->present_deployment = $request->input('presentdeployment');
-            $rec_report->threats = $request->input('threats');
-            $rec_report->available_fire_resources = $request->input('fire');
-            $rec_report->accommadation = $request->input('accommadation');
-            $rec_report->waterandlight = $request->input('waterandlight');
-            $rec_report->toiletfacilities = $request->input('toiletfacilities');
-            $rec_report->food = $request->input('food');
-            $rec_report->additionaldetails = $request->input('additionaldetails');
-            $rec_report->investigationofficername = $request->input('investigationofficername');
-            $rec_report->investigationofficerdesignation = $request->input('investigationofficerdesignation');
+            foreach ($this->headerData($request) as $column => $value) {
+                $rec_report->$column = $value;
+            }
             $rec_report->status = '1';
-            $rec_report->approve_status = '0';
-            $rec_report->approve_01 = '0';
-            $rec_report->approve_02 = '0';
-            $rec_report->approve_03 = '0';
             $rec_report->create_by = Auth::id();
             $rec_report->update_by = '0';
             $rec_report->save();
-    
-            $requestID = $rec_report->id;
-    
-            $DetailsArrays1 = $request->input('DataArray1');
-            foreach ($DetailsArrays1 as $dataArray) {
-                    $officer = $dataArray['officer'];
-                    $appoinment = $dataArray['appoinment'];
-                    $contact = $dataArray['contact'];
-                    
-                    $rec_report_clientdetail = new Rec_report_clientdetail();
-                    $rec_report_clientdetail->officer_name = $officer;
-                    $rec_report_clientdetail->appointment = $appoinment;
-                    $rec_report_clientdetail->client_tel_no = $contact;
-                    $rec_report_clientdetail->rec_report_id = $requestID;
-                    $rec_report_clientdetail->status = '1';
-                    $rec_report_clientdetail->create_by = Auth::id();
-                    $rec_report_clientdetail->update_by = '0';
-                    $rec_report_clientdetail->save();
-            }
 
-            $DetailsArrays2 = $request->input('DataArray2');
-            foreach ($DetailsArrays2 as $dataArray) {
-                    $job_title = $dataArray['job_title'];
-                    $presentrate_rank_wise = $dataArray['presentrate_rank_wise'];
-                    $proposedrate_rank_wise = $dataArray['proposedrate_rank_wise'];
-                    $proposed_pay_rank_wise = $dataArray['proposed_pay_rank_wise'];
-    
-                    $rec_report_rankdetail = new Rec_report_rankdetail();
-                    $rec_report_rankdetail->rec_report_id = $requestID;
-                    $rec_report_rankdetail->job_title_id = $job_title;
-                    $rec_report_rankdetail->present_rate_rank_wise = $presentrate_rank_wise;
-                    $rec_report_rankdetail->proposed_rate_rank_wise = $proposedrate_rank_wise;
-                    $rec_report_rankdetail->proposed_pay_rank_wise = $proposed_pay_rank_wise;
-                    $rec_report_rankdetail->status = '1';
-                    $rec_report_rankdetail->create_by = Auth::id();
-                    $rec_report_rankdetail->update_by = '0';
-                    $rec_report_rankdetail->save();
-            }
-    
+            $this->saveDetails($request, $rec_report->id);
 
-        return response()->json(['success' => 'Rec Report is Successfully Inserted','insertID'=>$requestID]);
+            return $rec_report->id;
+        });
+
+        return response()->json(['success' => 'Rec Report is Successfully Inserted', 'insertID' => $requestID]);
     }
 
     public function insertattachment(Request $request)
     {
+        // Only documents and images. Without this a .php file could be uploaded to public/
+        $rules = ['insertID' => 'required|integer'];
+        foreach (['attachment1', 'attachment2', 'attachment3'] as $field) {
+            if ($request->hasFile($field)) {
+                $rules[$field] = 'file|mimes:pdf,jpg,jpeg,png,doc,docx,xls,xlsx|max:10240';
+            }
+        }
+        $this->validate($request, $rules);
+
+        $record = Rec_report::findOrFail($request->input('insertID'));
+
         $publicPath = public_path('rec_report_attachment');
-
         if (!file_exists($publicPath)) {
-            mkdir($publicPath, 0777, true);
+            mkdir($publicPath, 0755, true);
         }
-        $insertID = $request->input('insertID');
 
-        if ($request->hasFile('attachment1')) {
-            $attachment = $request->file('attachment1');
-            $filename = time() . '_' . $attachment->getClientOriginalName();
-            $attachment->move('rec_report_attachment', $filename);
-
-            $record = Rec_report::findOrFail($insertID);
-            $record->attachment1 = $filename;
-            $record->save();   
+        foreach (['attachment1', 'attachment2', 'attachment3'] as $field) {
+            if ($request->hasFile($field)) {
+                $attachment = $request->file($field);
+                $name = Str::slug(pathinfo($attachment->getClientOriginalName(), PATHINFO_FILENAME));
+                // extension comes from the file content, not from the uploaded name
+                $filename = time() . '_' . $field . '_' . $name . '.' . $attachment->guessExtension();
+                $attachment->move($publicPath, $filename);
+                $record->$field = $filename;
+            }
         }
-        if ($request->hasFile('attachment2')) {
-            $attachment = $request->file('attachment2');
-            $filename = time() . '_' . $attachment->getClientOriginalName();
-            $attachment->move('rec_report_attachment', $filename);
-
-            $record = Rec_report::findOrFail($insertID);
-            $record->attachment2 = $filename;
-            $record->save();   
-        }
-        if ($request->hasFile('attachment3')) {
-            $attachment = $request->file('attachment3');
-            $filename = time() . '_' . $attachment->getClientOriginalName();
-            $attachment->move('rec_report_attachment', $filename);
-
-            $record = Rec_report::findOrFail($insertID);
-            $record->attachment3 = $filename;
-            $record->save();   
-        }
+        $record->save();
 
         return response()->json(['success' => true, 'message' => 'Image uploaded successfully']);
     }
 
-    public function edit(Request $request){
-
-       $permission = Auth::user()->can('RecReport-edit');
+    public function edit(Request $request)
+    {
+        $permission = Auth::user()->can('RecReport-edit');
         if (!$permission) {
             abort(403);
         }
 
+        if (!$request->ajax()) {
+            abort(404);
+        }
 
-        $id = Request('id');
-        if (request()->ajax()){
-        $data = DB::table('rec_reports')
-        ->leftjoin('employees', 'rec_reports.investigationofficername', '=', 'employees.emp_id')
-        ->select('rec_reports.*','employees.emp_id AS empid','employees.service_no','employees.emp_name_with_initial')
-        ->where('rec_reports.id', $id)
-        ->get(); 
+        $id = $request->input('id');
 
-        $requestlist1 = $this->reqestcountlist($id); 
-        $requestlist2 = $this->reqestcountlist2($id); 
-    
-        $responseData = array(
-            'mainData' => $data[0],
-            'requestdata1' => $requestlist1,
-            'requestdata2' => $requestlist2,
-        );
-
-        return response() ->json(['result'=>  $responseData]);
-      }
+        return response()->json(['result' => [
+            'mainData' => $this->reportWithOfficer($id),
+            'requestdata1' => $this->reqestcountlist($id),
+            'requestdata2' => $this->reqestcountlist2($id),
+        ]]);
     }
 
-    private function reqestcountlist($id){
-
-        $recordID =$id ;
-
-       $datadetails = DB::table('rec_reports')
-       ->leftjoin('rec_report_clientdetails', 'rec_report_clientdetails.rec_report_id', '=', 'rec_reports.id')   
-       ->select('rec_report_clientdetails.*', DB::raw('(rec_report_clientdetails.id) AS rec_report_clientdetailsID'))
-       ->where('rec_report_clientdetails.rec_report_id', $recordID)
-       ->whereIn('rec_report_clientdetails.status', [1, 2])
-       ->get(); 
-
+    private function reqestcountlist($id)
+    {
         $htmlTable = '';
-        $count=0;
-        foreach ($datadetails as $data) {
-                $htmlTable .= '<tr>';
-                $htmlTable .= '<td><input style="width:100%;border: 1px solid #c5ccd6;" type="text" id="officername'.$count.'" name="officername" value="'.$data->officer_name.'" required></td>';
-                $htmlTable .= '<td><input style="width:100%;border: 1px solid #c5ccd6;" type="text" id="appointment'.$count.'" name="appointment" value="'.$data->appointment.'" required></td>';
-                $htmlTable .= '<td><input style="width:100%;border: 1px solid #c5ccd6;" type="text" id="contact'.$count.'" name="contact" value="'.$data->client_tel_no.'" required></td>';
-                $htmlTable .= '<td><button type="button" onclick= "productDelete(this);" id="btnDeleterow" class=" btn btn-danger btn-sm "><i class="fas fa-trash-alt"></i></button></td>';
 
-                $count=$count+1;
-            }
-
+        foreach ($this->childRows('rec_report_clientdetails', $id) as $count => $data) {
+            $htmlTable .= '<tr>';
+            $htmlTable .= '<td><input style="width:100%;border: 1px solid #c5ccd6;" type="text" id="officername' . $count . '" name="officername" value="' . e($data->officer_name) . '" required></td>';
+            $htmlTable .= '<td><input style="width:100%;border: 1px solid #c5ccd6;" type="text" id="appointment' . $count . '" name="appointment" value="' . e($data->appointment) . '" required></td>';
+            $htmlTable .= '<td><input style="width:100%;border: 1px solid #c5ccd6;" type="text" id="contact' . $count . '" name="contact" value="' . e($data->client_tel_no) . '" required></td>';
+            $htmlTable .= '<td><button type="button" onclick= "productDelete(this);" id="btnDeleterow" class=" btn btn-danger btn-sm "><i class="fas fa-trash-alt"></i></button></td>';
             $htmlTable .= '</tr>';
-
+        }
 
         return $htmlTable;
-
-
     }
 
-    private function reqestcountlist2($id){
+    private function reqestcountlist2($id)
+    {
+        $htmlTable = '';
 
-            $recordID =$id ;
+        foreach ($this->childRows('rec_report_rankdetails', $id) as $data) {
+            $htmlTable .= '<tr><th>' . $this->rankName($data->job_title_id) . '</th>';
+            foreach (['present_rate_rank_wise' => 'presentrate_rank_wise', 'proposed_rate_rank_wise' => 'proposedrate_rank_wise', 'proposed_pay_rank_wise' => 'proposed_pay_rank_wise'] as $column => $name) {
+                $htmlTable .= '<td><input type="text" class="form-control form-control-sm input-integer" name="' . $name . '" value="' . number_format((float) $data->$column, 2) . '" required></td>';
+            }
+            $htmlTable .= '<th id="oic" name="job_title" class="d-none">' . $data->job_title_id . '</th></tr>';
+        }
 
-            $datadetails = DB::table('rec_reports')
-            ->leftjoin('rec_report_rankdetails', 'rec_report_rankdetails.rec_report_id', '=', 'rec_reports.id')   
-            ->select('rec_report_rankdetails.*', DB::raw('(rec_report_rankdetails.id) AS rec_report_rankdetailsID'))
-            ->where('rec_report_rankdetails.rec_report_id', $recordID)
-            ->whereIn('rec_report_rankdetails.status', [1, 2])
-            ->get(); 
-
-                $htmlTable = '';
-                $count=0;
-                foreach ($datadetails as $data) {
-                        $htmlTable .= '<tr>';
-                        if($data->job_title_id==26){
-                            $htmlTable .= '<th>OIC</th>';
-                        }else if($data->job_title_id==28){
-                            $htmlTable .= '<th>SSO(Armed)</th>';
-                        }else if($data->job_title_id==29){
-                            $htmlTable .= '<th>SSO(Un Armed)</th>';
-                        }else if($data->job_title_id==30){
-                            $htmlTable .= '<th>JSO</th>';
-                        }else if($data->job_title_id==31){
-                            $htmlTable .= '<th>LSO</th>';
-                        }
-                        $htmlTable .= '<td><input type="text" class="form-control form-control-sm input-integer" name="presentrate_rank_wise" value="'.number_format($data->present_rate_rank_wise, 2).'" required></td>';
-                        $htmlTable .= '<td><input type="text" class="form-control form-control-sm input-integer" name="proposedrate_rank_wise" value="'.number_format($data->proposed_rate_rank_wise, 2).'" required></td>';
-                        $htmlTable .= '<td><input type="text" class="form-control form-control-sm input-integer" name="proposed_pay_rank_wise" value="'.number_format($data->proposed_pay_rank_wise, 2).'" required></td>';
-                        $htmlTable .= '<th id="oic" name="job_title" class="d-none">'.$data->job_title_id.'</th>';
-
-                        $count=$count+1;
-                    }
-
-                    $htmlTable .= '</tr>';
-
-
-            return $htmlTable;
-
+        return $htmlTable;
     }
 
-
-    public function update(Request $request){
-       $permission = Auth::user()->can('RecReport-edit');
+    public function update(Request $request)
+    {
+        $permission = Auth::user()->can('RecReport-edit');
         if (!$permission) {
             abort(403);
         }
-        
-            $current_date_time = Carbon::now()->toDateTimeString();
 
-        $id =  $request->hidden_id ;
-        $form_data = array(
-                'company_name' => $request->companyname,
-                'fax_no' => $request->faxno,
-                'address' => $request->address,
-                'address_of_site' => $request->siteaddress,
-                'tel_no' => $request->sitetelno,
-                'present_deployment' => $request->presentdeployment,
-                'threats' => $request->threats,
-                'available_fire_resources' => $request->fire,
-                'accommadation' => $request->accommadation,
-                'waterandlight' => $request->waterandlight,
-                'toiletfacilities' => $request->toiletfacilities,
-                'food' => $request->food,
-                'additionaldetails' => $request->additionaldetails,
-                'investigationofficername' => $request->investigationofficername,
-                'investigationofficerdesignation' => $request->investigationofficerdesignation,
-                'approve_status' =>  '0',
-                'approve_01' =>  '0',
-                'approve_02' =>  '0',
-                'approve_03' =>  '0',
+        $this->validate($request, [
+            'hidden_id' => 'required|integer',
+            'companyname' => 'required',
+            'DataArray1' => 'required|array',
+            'DataArray1.*.officer' => 'required',
+            'DataArray2' => 'required|array',
+            'DataArray2.*.job_title' => 'required|integer',
+        ]);
+
+        $record = Rec_report::findOrFail($request->input('hidden_id'));
+
+        // All or nothing: a failed insert must not leave the old rows deleted
+        DB::transaction(function () use ($request, $record) {
+            $record->update($this->headerData($request) + [
                 'update_by' => Auth::id(),
-                'updated_at' => $current_date_time,
-            );
+                'updated_at' => Carbon::now()->toDateTimeString(),
+            ]);
 
-            Rec_report::findOrFail($id)
-        ->update($form_data);
+            DB::table('rec_report_clientdetails')->where('rec_report_id', $record->id)->delete();
+            DB::table('rec_report_rankdetails')->where('rec_report_id', $record->id)->delete();
 
-        DB::table('rec_report_clientdetails')
-        ->where('rec_report_id', $id)
-        ->delete();
-        DB::table('rec_report_rankdetails')
-        ->where('rec_report_id', $id)
-        ->delete();
+            $this->saveDetails($request, $record->id);
+        });
 
-        $DetailsArrays1 = $request->input('DataArray1');
-        foreach ($DetailsArrays1 as $dataArray) {
-                $officer = $dataArray['officer'];
-                $appoinment = $dataArray['appoinment'];
-                $contact = $dataArray['contact'];
-                
-                $rec_report_clientdetail = new Rec_report_clientdetail();
-                $rec_report_clientdetail->officer_name = $officer;
-                $rec_report_clientdetail->appointment = $appoinment;
-                $rec_report_clientdetail->client_tel_no = $contact;
-                $rec_report_clientdetail->rec_report_id = $id;
-                $rec_report_clientdetail->status = '1';
-                $rec_report_clientdetail->create_by = Auth::id();
-                $rec_report_clientdetail->update_by = '0';
-                $rec_report_clientdetail->save();
-        }
-
-        $DetailsArrays2 = $request->input('DataArray2');
-        foreach ($DetailsArrays2 as $dataArray) {
-                $job_title = $dataArray['job_title'];
-                $presentrate_rank_wise = $dataArray['presentrate_rank_wise'];
-                $proposedrate_rank_wise = $dataArray['proposedrate_rank_wise'];
-                $proposed_pay_rank_wise = $dataArray['proposed_pay_rank_wise'];
-
-                $rec_report_rankdetail = new Rec_report_rankdetail();
-                $rec_report_rankdetail->rec_report_id = $id;
-                $rec_report_rankdetail->job_title_id = $job_title;
-                $rec_report_rankdetail->present_rate_rank_wise = $presentrate_rank_wise;
-                $rec_report_rankdetail->proposed_rate_rank_wise = $proposedrate_rank_wise;
-                $rec_report_rankdetail->proposed_pay_rank_wise = $proposed_pay_rank_wise;
-                $rec_report_rankdetail->status = '1';
-                $rec_report_rankdetail->create_by = Auth::id();
-                $rec_report_rankdetail->update_by = '0';
-                $rec_report_rankdetail->save();
-        }
-        
-        return response()->json(['success' => 'Rec Report is Successfully Updated','insertID'=>$id]);
+        return response()->json(['success' => 'Rec Report is Successfully Updated', 'insertID' => $record->id]);
     }
 
-  
-    public function delete(Request $request){
-
-    $permission = Auth::user()->can('RecReport-delete');
+    public function delete(Request $request)
+    {
+        $permission = Auth::user()->can('RecReport-delete');
         if (!$permission) {
             abort(403);
         }
-           
-        
-        $id = Request('id');
-        $current_date_time = Carbon::now()->toDateTimeString();
-        $form_data = array(
-            'status' =>  '3',
+
+        Rec_report::findOrFail($request->input('id'))->update([
+            'status' => '3',
             'update_by' => Auth::id(),
-            'updated_at' => $current_date_time,
-        );
-        Rec_report::findOrFail($id)
-        ->update($form_data);
+            'updated_at' => Carbon::now()->toDateTimeString(),
+        ]);
 
         return response()->json(['success' => 'Rec Report is Successfully Deleted']);
-
     }
 
-
-    public function approvel_details(Request $request){
-
-        $id = Request('id');
-        if (request()->ajax()){
-        $data = DB::table('rec_reports')
-        ->leftjoin('employees', 'rec_reports.investigationofficername', '=', 'employees.id')
-        ->select('rec_reports.*','employees.id AS empid','employees.service_no','employees.emp_name_with_initial')
-        ->where('rec_reports.id', $id)
-        ->get(); 
-
-        $requestlist1 = $this->app_reqestcountlist($id); 
-        $requestlist2 = $this->app_reqestcountlist2($id); 
-
-        $responseData = array(
-            'mainData' => $data[0],
-            'requestdata1' => $requestlist1,
-            'requestdata2' => $requestlist2,
-        );
-
-        return response() ->json(['result'=>  $responseData]);
+    public function approvel_details(Request $request)
+    {
+        if (!$request->ajax()) {
+            abort(404);
         }
+
+        $id = $request->input('id');
+
+        return response()->json(['result' => [
+            'mainData' => $this->reportWithOfficer($id),
+            'requestdata1' => $this->app_reqestcountlist($id),
+            'requestdata2' => $this->app_reqestcountlist2($id),
+        ]]);
     }
 
-    private function app_reqestcountlist($id){
-
-        $recordID =$id ;
-
-        $datadetails = DB::table('rec_reports')
-        ->leftjoin('rec_report_clientdetails', 'rec_report_clientdetails.rec_report_id', '=', 'rec_reports.id')   
-        ->select('rec_report_clientdetails.*', DB::raw('(rec_report_clientdetails.id) AS rec_report_clientdetailsID'))
-        ->where('rec_report_clientdetails.rec_report_id', $recordID)
-        ->whereIn('rec_report_clientdetails.status', [1, 2])
-        ->get(); 
-
+    private function app_reqestcountlist($id)
+    {
         $htmlTable = '';
-        $count=0;
-        foreach ($datadetails as $data) {
-                $htmlTable .= '<tr>';
-                $htmlTable .= '<td>'.$data->officer_name.'</td>';
-                $htmlTable .= '<td>'.$data->client_tel_no.'</td>';
-                $htmlTable .= '<td>'.$data->client_tel_no.'</td>';
 
-                $count=$count+1;
-            }
-
+        foreach ($this->childRows('rec_report_clientdetails', $id) as $data) {
+            $htmlTable .= '<tr>';
+            $htmlTable .= '<td>' . e($data->officer_name) . '</td>';
+            $htmlTable .= '<td>' . e($data->appointment) . '</td>';
+            $htmlTable .= '<td>' . e($data->client_tel_no) . '</td>';
             $htmlTable .= '</tr>';
-
+        }
 
         return $htmlTable;
-
-
     }
 
-    private function app_reqestcountlist2($id){
-
-        $recordID =$id ;
-
-        $datadetails = DB::table('rec_reports')
-        ->leftjoin('rec_report_rankdetails', 'rec_report_rankdetails.rec_report_id', '=', 'rec_reports.id')   
-        ->select('rec_report_rankdetails.*', DB::raw('(rec_report_rankdetails.id) AS rec_report_rankdetailsID'))
-        ->where('rec_report_rankdetails.rec_report_id', $recordID)
-        ->whereIn('rec_report_rankdetails.status', [1, 2])
-        ->get(); 
-
+    private function app_reqestcountlist2($id)
+    {
         $htmlTable = '';
-        $count=0;
-        foreach ($datadetails as $data) {
-                $htmlTable .= '<tr>';
-                if($data->job_title_id==26){
-                    $htmlTable .= '<th>OIC</th>';
-                }else if($data->job_title_id==28){
-                    $htmlTable .= '<th>SSO(Armed)</th>';
-                }else if($data->job_title_id==29){
-                    $htmlTable .= '<th>SSO(Un Armed)</th>';
-                }else if($data->job_title_id==30){
-                    $htmlTable .= '<th>JSO</th>';
-                }else if($data->job_title_id==31){
-                    $htmlTable .= '<th>LSO</th>';
-                }
-                $htmlTable .= '<td class="text-right">'.number_format($data->present_rate_rank_wise, 2).'</td>';
-                $htmlTable .= '<td class="text-right">'.number_format($data->proposed_rate_rank_wise, 2).'</td>';
-                $htmlTable .= '<td class="text-right">'.number_format($data->proposed_pay_rank_wise, 2).'</td>';
-                $htmlTable .= '<th id="oic" name="job_title" class="d-none">'.$data->job_title_id.'</th>';
 
-                $count=$count+1;
+        foreach ($this->childRows('rec_report_rankdetails', $id) as $data) {
+            $htmlTable .= '<tr><th>' . $this->rankName($data->job_title_id) . '</th>';
+            foreach (['present_rate_rank_wise', 'proposed_rate_rank_wise', 'proposed_pay_rank_wise'] as $column) {
+                $htmlTable .= '<td class="text-right">' . number_format((float) $data->$column, 2) . '</td>';
             }
-
-            $htmlTable .= '</tr>';
-
+            $htmlTable .= '<th id="oic" name="job_title" class="d-none">' . $data->job_title_id . '</th></tr>';
+        }
 
         return $htmlTable;
-
     }
 
-    public function approve(Request $request){
-
-      
-       
-        $id = Request('id');
-         $applevel = Request('applevel');
-         $current_date_time = Carbon::now()->toDateTimeString();
-
-         if($applevel == 1){
-            
-            $form_data = array(
-                'approve_01' =>  '1',
-                'approve_01_time' => $current_date_time,
-                'approve_01_by' => Auth::id(),
-            );
-            Rec_report::findOrFail($id)
-            ->update($form_data);
-
-            return response()->json(['success' => 'Rec Report is Successfully Approved']);
-
-         }elseif($applevel == 2){
-            $form_data = array(
-                'approve_02' =>  '1',
-                'approve_02_time' => $current_date_time,
-                'approve_02_by' => Auth::id(),
-            );
-            Rec_report::findOrFail($id)
-           ->update($form_data);
-
-            return response()->json(['success' => 'Rec Report is Successfully Approved']);
-
-         }else{
-            $form_data = array(
-                'approve_status' =>  '1',
-                'approve_03' =>  '1',
-                'approve_03_time' => $current_date_time,
-                'approve_03_by' => Auth::id(),
-            );
-            Rec_report::findOrFail($id)
-            ->update($form_data);
-
-           return response()->json(['success' => 'Rec Report is Successfully Approved']);
-          }
-    }
-
-
-    public function empdetails(Request $request){
-
-        $id = Request('id');
-        if (request()->ajax()){
-            $data = DB::table('employees')
-            ->leftjoin('job_titles', 'employees.emp_job_code', '=', 'job_titles.id')
-            ->select('employees.*','job_titles.title AS designation')
-            ->where('employees.emp_id', $id)
-            ->get(); 
-            return response() ->json(['result'=> $data[0]]);
+    public function approve(Request $request)
+    {
+        $level = (int) $request->input('applevel');
+        if (!in_array($level, [1, 2, 3], true)) {
+            return response()->json(['error' => 'Invalid approval level'], 422);
         }
+
+        $record = Rec_report::findOrFail($request->input('id'));
+
+        if ($level > 1 && $record->{'approve_0' . ($level - 1)} != 1) {
+            return response()->json(['error' => 'Previous approval level is pending'], 422);
+        }
+
+        $data = [
+            "approve_0{$level}" => '1',
+            "approve_0{$level}_time" => Carbon::now()->toDateTimeString(),
+            "approve_0{$level}_by" => Auth::id(),
+        ];
+        if ($level === 3) {
+            $data['approve_status'] = '1';
+        }
+        $record->update($data);
+
+        return response()->json(['success' => 'Rec Report is Successfully Approved']);
     }
 
-        
+    public function empdetails(Request $request)
+    {
+        if (!$request->ajax()) {
+            abort(404);
+        }
+
+        $data = DB::table('employees')
+            ->leftJoin('job_titles', 'employees.emp_job_code', '=', 'job_titles.id')
+            ->select('employees.*', 'job_titles.title AS designation')
+            ->where('employees.emp_id', $request->input('id'))
+            ->first();
+        abort_if(!$data, 404, 'Employee not found');
+
+        return response()->json(['result' => $data]);
+    }
+
     public function downloadattachment(Request $request)
     {
-        $filename = $request->input('filename');
-        $filePath = public_path('rec_report_attachment/' . $filename);
+        // basename() removes any folder path sent from the browser
+        $filename = basename((string) $request->input('filename'));
+        $url = url('rec_report_attachment/' . rawurlencode($filename));
 
-        // if (file_exists($filePath)) {
-            // Create the full URL for the PDF file
-            // $pdfUrl = asset('porder_attachment/' . $filename);
-            $pdfUrl = url('rec_report_attachment/' . $filename);
-
-            // Return the URL as a JSON response
-            return response()->json(['success' => true, 'url' => $pdfUrl]);
-        // } else {
-        //     return response()->json(['error' => 'File not found'], 404);
-        // }
-
-                
+        return response()->json(['success' => true, 'url' => $url]);
     }
 
     public function print(Request $request){
@@ -529,8 +306,9 @@ class RecReportcontroller extends Controller
         $id = $request->input('id');
 
         $data = DB::table('rec_reports')
-            ->leftJoin('employees as Officer', 'rec_reports.investigationofficername', '=', 'Officer.id')
-            ->leftJoin('employees as create_emp', 'rec_reports.create_by', '=', 'create_emp.id')
+            ->leftJoin('employees as Officer', 'rec_reports.investigationofficername', '=', 'Officer.emp_id')
+            ->leftJoin('users as creator', 'rec_reports.create_by', '=', 'creator.id')
+            ->leftJoin('employees as create_emp', 'creator.emp_id', '=', 'create_emp.id')
             ->leftJoin('departments', 'create_emp.emp_department', '=', 'departments.id')
             ->leftJoin('users as user1', 'rec_reports.approve_01_by', '=', 'user1.id')
             ->leftJoin('users as user2', 'rec_reports.approve_02_by', '=', 'user2.id')
@@ -543,70 +321,49 @@ class RecReportcontroller extends Controller
             ->leftJoin('job_titles as job_titles3', 'emp4.emp_job_code', '=', 'job_titles3.id')
             ->select('rec_reports.*','Officer.service_no AS officername','Officer.emp_name_with_initial AS officername_emp_name_with_initial','rec_reports.id as rec_reportsid','create_emp.service_no AS create_service_no','create_emp.emp_name_with_initial AS create_emp_name_with_initial','departments.name as create_departmentname','emp2.emp_name_with_initial AS first_app_emp','emp3.emp_name_with_initial AS second_app_emp','emp4.emp_name_with_initial AS third_app_emp','job_titles1.title AS approveldesignation1','job_titles2.title AS approveldesignation2','job_titles3.title AS approveldesignation3')
             ->where('rec_reports.id', $id)
-            ->get();
+            ->first();
+        abort_if(!$data, 404, 'Rec Report not found');
 
-            $clientdetails = DB::table('rec_report_clientdetails')
-            ->select('rec_report_clientdetails.*')
-            ->whereIn('rec_report_clientdetails.status', [1, 2])
-            ->where('rec_report_clientdetails.rec_report_id', $id)
-            ->get();
-
-            $rec_report_rankdetails = DB::table('rec_report_rankdetails')
-            ->select('rec_report_rankdetails.*')
-            ->whereIn('rec_report_rankdetails.status', [1, 2])
-            ->where('rec_report_rankdetails.rec_report_id', $id)
-            ->get();
-        
+        $clientdetails = $this->childRows('rec_report_clientdetails', $id);
+        $rec_report_rankdetails = $this->childRows('rec_report_rankdetails', $id);
 
         $tblclientdetails='';
         $tblrankdetails='';
         $html='';
 
-        $firstapproval='';
-        $secondapproval='';
-        $thirdapproval='';
-        $firstapprovaldesignation='';
-        $secondapprovaldesignation='';
-        $thirdapprovaldesignation='';
-        $empno='';
-        $empname='';
-        $department='';
-        foreach ($data as $datalist) {
-            $company_name=$datalist->company_name;
-            $fax_no=$datalist->fax_no;
-            $address=$datalist->address;
-            $address_of_site=$datalist->address_of_site;
-            $tel_no=$datalist->tel_no;
-            $present_deployment=$datalist->present_deployment;
-            $threats=$datalist->threats;
-            $available_fire_resources=$datalist->available_fire_resources;
-            $accommadation=$datalist->accommadation;
-            $waterandlight=$datalist->waterandlight;
-            $toiletfacilities=$datalist->toiletfacilities;
-            $food=$datalist->food;
-            $additionaldetails=$datalist->additionaldetails;
-            $investigationofficername=$datalist->officername." ".$datalist->officername_emp_name_with_initial;
-            $investigationofficerdesignation=$datalist->investigationofficerdesignation;
-        
-            $firstapproval=$datalist->first_app_emp;
-            $secondapproval=$datalist->second_app_emp;
-            $thirdapproval=$datalist->third_app_emp;
-            $firstapprovaldesignation=$datalist->approveldesignation1;
-            $secondapprovaldesignation=$datalist->approveldesignation2;
-            $thirdapprovaldesignation=$datalist->approveldesignation3;
-            $empno=$datalist->create_service_no;
-            $empname=$datalist->create_emp_name_with_initial;
-            $department=$datalist->create_departmentname;
-        }
+        $company_name = e($data->company_name);
+        $fax_no = e($data->fax_no);
+        $address = e($data->address);
+        $address_of_site = e($data->address_of_site);
+        $tel_no = e($data->tel_no);
+        $present_deployment = e($data->present_deployment);
+        $threats = e($data->threats);
+        $available_fire_resources = e($data->available_fire_resources);
+        $accommadation = e($data->accommadation);
+        $waterandlight = e($data->waterandlight);
+        $toiletfacilities = e($data->toiletfacilities);
+        $food = e($data->food);
+        $additionaldetails = e($data->additionaldetails);
+        $investigationofficername = e($data->officername . ' ' . $data->officername_emp_name_with_initial);
+        $investigationofficerdesignation = e($data->investigationofficerdesignation);
+        $firstapproval = e($data->first_app_emp);
+        $secondapproval = e($data->second_app_emp);
+        $thirdapproval = e($data->third_app_emp);
+        $firstapprovaldesignation = e($data->approveldesignation1);
+        $secondapprovaldesignation = e($data->approveldesignation2);
+        $thirdapprovaldesignation = e($data->approveldesignation3);
+        $empno = e($data->create_service_no);
+        $empname = e($data->create_emp_name_with_initial);
+        $department = e($data->create_departmentname);
         $count = 1;
         
         foreach ($clientdetails as $rowlist) {
             $tblclientdetails.='
             <tr>
             <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'. $count.'</td>
-            <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'.$rowlist->officer_name.'</td>
-            <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'.$rowlist->appointment.'</td>
-            <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'.$rowlist->client_tel_no.'</td>
+            <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'.e($rowlist->officer_name).'</td>
+            <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'.e($rowlist->appointment).'</td>
+            <td style="font-size:10px; border:1px solid black; text-align:center;" class="text-center">'.e($rowlist->client_tel_no).'</td>
         </tr>
             
             ';
@@ -631,28 +388,12 @@ class RecReportcontroller extends Controller
 
         foreach ($rec_report_rankdetails as $data) {
             $tblrankdetails .= '<tr>';
-        
-            if ($data->job_title_id == 26) {
-                $tblrankdetails .= '<td style="font-size:12px; border:1px solid black; text-align:left;font-weight:bold" class="text-left">OIC</th>';
-            } else if ($data->job_title_id == 28) {
-                $tblrankdetails .= '<td style="font-size:12px; border:1px solid black; text-align:left;font-weight:bold" class="text-left">SSO(Armed)</th>';
-            } else if ($data->job_title_id == 29) {
-                $tblrankdetails .= '<td style="font-size:12px; border:1px solid black; text-align:left;font-weight:bold" class="text-left">SSO(Un Armed)</th>';
-            } else if ($data->job_title_id == 30) {
-                $tblrankdetails .= '<td style="font-size:12px; border:1px solid black; text-align:left;font-weight:bold;" class="text-left">JSO</th>';
-            } else if ($data->job_title_id == 31) {
-                $tblrankdetails .= '<td style="font-size:12px; border:1px solid black; text-align:left;font-weight:bold" class="text-left">LSO</th>';
+            $tblrankdetails .= '<td style="font-size:12px; border:1px solid black; text-align:left;font-weight:bold" class="text-left">' . $this->rankName($data->job_title_id) . '</td>';
+            foreach (['present_rate_rank_wise', 'proposed_rate_rank_wise', 'proposed_pay_rank_wise'] as $column) {
+                $tblrankdetails .= '<td style="font-size:10px; border:1px solid black; text-align:right;" class="text-right">' . number_format((float) $data->$column, 2) . '</td>';
             }
-        
-            $tblrankdetails .= '<td style="font-size:10px; border:1px solid black; text-align:right;" class="text-right">' . number_format($data->present_rate_rank_wise, 2) . '</td>';
-            $tblrankdetails .= '<td style="font-size:10px; border:1px solid black; text-align:right;" class="text-right">' . number_format($data->proposed_rate_rank_wise, 2) . '</td>';
-            $tblrankdetails .= '<td style="font-size:10px; border:1px solid black; text-align:right;" class="text-right">' . number_format($data->proposed_pay_rank_wise, 2) . '</td>';
-            
             $tblrankdetails .= '</tr>';
         }
-        
-
-
 
         $html ='
 
@@ -944,19 +685,17 @@ class RecReportcontroller extends Controller
                         </td>
                     </tr>
                     <tr>
-                        <td style=font-size: 12px; padding-top: 5px; padding-right: 10px" colspan="2">
+                        <td style="font-size: 12px; padding-top: 5px; padding-right: 10px" colspan="2">
 
                         </td>
                     </tr>
                     <tr>
-                    <td style=font-size: 12px; padding-top: 5px; padding-right: 10px" colspan="2">
+                    <td style="font-size: 12px; padding-top: 5px; padding-right: 10px" colspan="2">
 
                     </td>
                 </tr>
-                </tr>
                 </table>
             </div>
-            <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.2.1/jquery.min.js"></script>
         </body>
 
         </html>';
@@ -977,4 +716,90 @@ class RecReportcontroller extends Controller
 
     }
 
+    /* ---------------- Helpers ---------------- */
+
+    // Columns shared by insert and update. Any change resets the approvals.
+    private function headerData(Request $request)
+    {
+        return [
+            'company_name' => $request->input('companyname'),
+            'fax_no' => $request->input('faxno'),
+            'address' => $request->input('address'),
+            'address_of_site' => $request->input('siteaddress'),
+            'tel_no' => $request->input('sitetelno'),
+            'present_deployment' => $request->input('presentdeployment'),
+            'threats' => $request->input('threats'),
+            'available_fire_resources' => $request->input('fire'),
+            'accommadation' => $request->input('accommadation'),
+            'waterandlight' => $request->input('waterandlight'),
+            'toiletfacilities' => $request->input('toiletfacilities'),
+            'food' => $request->input('food'),
+            'additionaldetails' => $request->input('additionaldetails'),
+            'investigationofficername' => $request->input('investigationofficername'),
+            'investigationofficerdesignation' => $request->input('investigationofficerdesignation'),
+            'approve_status' => '0',
+            'approve_01' => '0',
+            'approve_02' => '0',
+            'approve_03' => '0',
+        ];
+    }
+
+    private function saveDetails(Request $request, $reportId)
+    {
+        foreach ($request->input('DataArray1') as $row) {
+            $client = new Rec_report_clientdetail();
+            $client->rec_report_id = $reportId;
+            $client->officer_name = $row['officer'];
+            $client->appointment = $row['appoinment'];
+            $client->client_tel_no = $row['contact'];
+            $client->status = '1';
+            $client->create_by = Auth::id();
+            $client->update_by = '0';
+            $client->save();
+        }
+
+        // "1,250.00" -> "1250.00" (the edit form shows rates with commas)
+        $number = function ($value) {
+            return $value === null ? null : str_replace(',', '', $value);
+        };
+
+        foreach ($request->input('DataArray2') as $row) {
+            $rank = new Rec_report_rankdetail();
+            $rank->rec_report_id = $reportId;
+            $rank->job_title_id = $row['job_title'];
+            $rank->present_rate_rank_wise = $number($row['presentrate_rank_wise']);
+            $rank->proposed_rate_rank_wise = $number($row['proposedrate_rank_wise']);
+            $rank->proposed_pay_rank_wise = $number($row['proposed_pay_rank_wise']);
+            $rank->status = '1';
+            $rank->create_by = Auth::id();
+            $rank->update_by = '0';
+            $rank->save();
+        }
+    }
+
+    private function reportWithOfficer($id)
+    {
+        $data = DB::table('rec_reports')
+            ->leftJoin('employees', 'rec_reports.investigationofficername', '=', 'employees.emp_id')
+            ->select('rec_reports.*', 'employees.emp_id AS empid', 'employees.service_no', 'employees.emp_name_with_initial')
+            ->where('rec_reports.id', $id)
+            ->first();
+        abort_if(!$data, 404, 'Rec Report not found');
+
+        return $data;
+    }
+
+    private function childRows($table, $reportId)
+    {
+        return DB::table($table)
+            ->where('rec_report_id', $reportId)
+            ->whereIn('status', [1, 2])
+            ->get();
+    }
+
+    private function rankName($jobTitleId)
+    {
+        // always return something, so the table columns never shift
+        return isset(self::RANK_NAMES[$jobTitleId]) ? self::RANK_NAMES[$jobTitleId] : '-';
+    }
 }
