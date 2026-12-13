@@ -17,7 +17,8 @@
         </ul>
   </div>
 
-  <a role="button" class="btn navbtncolor" href="{{ route('addEmployee') }}" id="employeeinformation">Employee Details <span class="caret"></span></a>
+  <a role="button" class="btn navbtncolor" href="{{ route('addEmployee') }}" id="employeeinformation">Office Staff <span class="caret"></span></a>
+  <a role="button" class="btn navbtncolor" href="{{ route('SecurityEmployee') }}" id="securityinformation">Security Staff <span class="caret"></span></a>
 
   <div class="dropdown">
     <a role="button" data-toggle="dropdown" class="btn navbtncolor" href="#" id="employeeletter">
