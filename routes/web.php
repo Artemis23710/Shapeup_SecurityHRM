@@ -62,6 +62,7 @@ Route::resource('FingerprintDevice', 'FingerprintDeviceController');
 // separate employee module
 Route::get('EmloyeeList',['uses' => 'EmployeeController@employeelist', 'as' => 'EmloyeeList']); 
 Route::get('addEmployee',['uses' => 'EmployeeController@index', 'as' => 'addEmployee']);
+Route::get('SecurityEmployee',['uses' => 'EmployeeController@SecurityEmployee', 'as' => 'SecurityEmployee']);
 // Route::get('employee_list_dt',['uses' => 'EmployeeController@employee_list_dt', 'as' => 'employee_list_dt']);
 Route::post('empoyeeUpdate',['uses' => 'EmployeeController@edit', 'as' => 'empoyeeUpdate']); 
 Route::post('empoyeeRegister',['uses' => 'EmployeeController@store', 'as' => 'empoyeeRegister']); 
@@ -1224,6 +1225,8 @@ Route::get('department_list_sel2', 'CommenGetrreordController@department_list_se
 Route::get('department_list_sel3', 'CommenGetrreordController@department_list_sel3')->name('department_list_sel3');
 Route::get('employee_list_sel2', 'CommenGetrreordController@employee_list_sel2')->name('employee_list_sel2');
 Route::get('location_list_sel2', 'CommenGetrreordController@location_list_sel2')->name('location_list_sel2');
+Route::get('region_list_sel2', 'CommenGetrreordController@region_list_sel2')->name('region_list_sel2');
+Route::get('subregion_list_sel2', 'CommenGetrreordController@subregion_list_sel2')->name('subregion_list_sel2');
 Route::post('get_dept_emp_list', 'CommenGetrreordController@get_dept_emp_list')->name('get_dept_emp_list');
 
 Route::get('employee_list_leaverequest', 'CommenGetrreordController@employee_list_leaverequest')->name('employee_list_leaverequest');
