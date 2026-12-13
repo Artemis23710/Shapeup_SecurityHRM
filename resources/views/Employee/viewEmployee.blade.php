@@ -473,6 +473,55 @@
 											</select>
 										</div>
 									</div>
+									<div class="form-row mb-1">
+										<div class="col-md-3 col-sm-6 col-12 mb-2">
+											<label class="small font-weight-bold text-dark">Employee category</label>
+											<select name="emp_category" id="emp_category" class="form-control form-control-sm shipClass {{ $errors->has('emp_category') ? ' has-error' : '' }}">
+												<option value="">Select</option>
+												<option value="1" {{ $employee->emp_category == 1 ? 'selected' : '' }}>Office staff</option>
+												<option value="2" {{ $employee->emp_category == 2 ? 'selected' : '' }}>Security staff</option>
+											</select>
+											@if ($errors->has('emp_category'))
+												<span class="help-block">
+													<strong>{{ $errors->first('emp_category') }}</strong>
+												</span>
+											@endif
+										</div>
+										<div class="col-md-3 col-sm-6 col-12 mb-2">
+											<label class="small font-weight-bold text-dark">Region</label>
+											<select name="region_id" id="region" class="form-control form-control-sm shipClass {{ $errors->has('region_id') ? ' has-error' : '' }}">
+												<option value="">Select</option>
+												@foreach($regions as $reg)
+													<option value="{{$reg->id}}"
+														{{$reg->id == $employee->region_id ? 'selected' : ''}}>
+														{{$reg->region}}
+													</option>
+												@endforeach
+											</select>
+											@if ($errors->has('region_id'))
+												<span class="help-block">
+													<strong>{{ $errors->first('region_id') }}</strong>
+												</span>
+											@endif
+										</div>
+										<div class="col-md-3 col-sm-6 col-12 mb-2">
+											<label class="small font-weight-bold text-dark">Sub-region</label>
+											<select name="subregion_id" id="subregion" class="form-control form-control-sm shipClass {{ $errors->has('subregion_id') ? ' has-error' : '' }}">
+												<option value="">Select</option>
+												@foreach($subregions as $subreg)
+													<option value="{{$subreg->id}}"
+														{{$subreg->id == $employee->subregion_id ? 'selected' : ''}}>
+														{{$subreg->subregion}}
+													</option>
+												@endforeach
+											</select>
+											@if ($errors->has('subregion_id'))
+												<span class="help-block">
+													<strong>{{ $errors->first('subregion_id') }}</strong>
+												</span>
+											@endif
+										</div>
+									</div>
 									<div class="form-row" hidden>
 										<div class="col-md-6 col-12 mb-2">
 											<label class="small font-weight-bold text-dark">No of Casual Leaves</label>
@@ -568,7 +617,6 @@
     $(document).ready(function() {
         $('#employee_menu_link').addClass('active');
         $('#employee_menu_link_icon').addClass('active');
-        $('#employeeinformation').addClass('navbtnactive');
         $('#view_employee_link').addClass('active');
 
         let company = $('#company');
@@ -616,6 +664,49 @@
         company.on('change', function() {
             $('#department').val(null).trigger('change');
             $('#location').val(null).trigger('change');
+        });
+
+        let region = $('#region');
+        let subregion = $('#subregion');
+
+        region.select2({
+            placeholder: 'Select Region',
+            width: '100%',
+            allowClear: true,
+            ajax: {
+                url: '{{url("region_list_sel2")}}',
+                dataType: 'json',
+                data: function(params) {
+                    return {
+                        term: params.term || '',
+                        page: params.page || 1
+                    }
+                },
+                cache: true
+            }
+        });
+
+        subregion.select2({
+            placeholder: 'Select Sub-region',
+            width: '100%',
+            allowClear: true,
+            ajax: {
+                url: '{{url("subregion_list_sel2")}}',
+                dataType: 'json',
+                data: function(params) {
+                    return {
+                        term: params.term || '',
+                        page: params.page || 1,
+                        region: region.val()
+                    }
+                },
+                cache: true
+            }
+        });
+
+        // Bind region change event
+        region.on('change', function() {
+            $('#subregion').val(null).trigger('change');
         });
 
 		employee_r.select2({
