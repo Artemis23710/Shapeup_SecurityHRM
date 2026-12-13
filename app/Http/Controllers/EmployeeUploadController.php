@@ -180,6 +180,7 @@ class EmployeeUploadController extends Controller
                             'emp_location' => $branchId,
                             'emp_company' => $companyId,
                             'emp_status' => $statusId,
+                            'emp_category' => $request->input('emp_category'),
                         ]
                     );
 
