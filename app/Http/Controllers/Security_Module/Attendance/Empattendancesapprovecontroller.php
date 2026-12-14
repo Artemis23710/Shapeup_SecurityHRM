@@ -22,7 +22,7 @@ class Empattendancesapprovecontroller extends Controller
     {
             $customers = Customer::orderBy('id', 'asc')->whereIn('customers.status', [1,2])->where('customers.approve_status', 1)->get();
        
-        return view('Security.EmployeeAttendance.attendanceapprove'  ,compact('customers','permission_level1','permission_level2','permission_level3','userPermissions'));
+        return view('Security.EmployeeAttendance.attendanceapprove'  ,compact('customers'));
     }
 
 
@@ -36,11 +36,8 @@ class Empattendancesapprovecontroller extends Controller
             $selectedRowIds = $request->input('recordID');
             $current_date_time = Carbon::now()->toDateTimeString();
         
-            $apppermission = 0;
         
            
-
-            //dd($apppermission);
         
             foreach ($selectedRowIds as $row) {
                 $id = $row['id'];
@@ -60,19 +57,19 @@ class Empattendancesapprovecontroller extends Controller
                 $specialot = max(0, $specialot);
                 $normalot = max(0, $normalot);
         
-                if ($apppermission == 1 && $applevel == 1) {
+                if ($applevel == 1) {
                     Empattendances::where('id', $id)->update([
                         'approve_01' => 1,
                         'approve_01_time' => $current_date_time,
                         'approve_01_by' => Auth::id(),
                     ]);
-                } elseif ($apppermission == 2 && $applevel == 2) {
+                } elseif ($applevel == 2) {
                     Empattendances::where('id', $id)->update([
                         'approve_02' => 1,
                         'approve_02_time' => $current_date_time,
                         'approve_02_by' => Auth::id(),
                     ]);
-                } elseif ($apppermission == 3 && $applevel == 3) {
+                } elseif ($applevel == 3) {
                     Empattendances::where('id', $id)->update([
                         'approve_status' => 1,
                         'approve_03' => 1,
@@ -90,7 +87,7 @@ class Empattendancesapprovecontroller extends Controller
                 $emplocation->special_ot_hours = $specialot;
                 $emplocation->save();
 
-                } elseif ($apppermission == 4) {
+                } 
                     if ($applevel == 1) {
                         Empattendances::where('id', $id)->update([
                             'approve_01' => 1,
@@ -120,7 +117,7 @@ class Empattendancesapprovecontroller extends Controller
                 $emplocation->shift_hours = $shifthours;
                 $emplocation->special_ot_hours = $specialot;
                 $emplocation->save();
-                    }
+                    
                 }
             }
             return response()->json(['success' => 'Security Attendance is successfully Approved']);

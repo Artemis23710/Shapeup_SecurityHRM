@@ -96,12 +96,12 @@ class EmpattendancesFinalapprovecontroller extends Controller
                         'work_days' => $totalnewworkdays,
                         'leave_days' => $totalnewleaves,
                         'nopay_days' => $totalnewabsent,
-                        'special_work_days' => $totalspecialdaysshifts,
+                        // 'special_work_days' => $totalspecialdaysshifts,
                         'normal_rate_otwork_hrs' => $totalnewnormalhours,
                         'double_rate_otwork_hrs' => 0,
-                        'saturday_ot' => $totalsaturday,
-                        'trible_ot' => $totaltriple,
-                        'extra_ot' => $totalextraot,
+                        // 'saturday_ot' => $totalsaturday,
+                        // 'trible_ot' => $totaltriple,
+                        // 'extra_ot' => $totalextraot,
                         'updated_by' => Auth::id(),
                         'updated_at' => $current_date_time,
                     ]);
@@ -116,12 +116,12 @@ class EmpattendancesFinalapprovecontroller extends Controller
                     $empworkrate->work_days = $totalworkdays;
                     $empworkrate->leave_days = $totalleaves;
                     $empworkrate->nopay_days =  $totalabsent;
-                    $empworkrate->special_work_days =  $totalspecialdaysshifts;
+                    // $empworkrate->special_work_days =  $totalspecialdaysshifts;
                     $empworkrate->normal_rate_otwork_hrs = $normalottotal;
                     $empworkrate->double_rate_otwork_hrs = 0;
-                    $empworkrate->saturday_ot = $saturdayottotal;
-                    $empworkrate->trible_ot = $tribleottotal;
-                    $empworkrate->extra_ot = $totalextra;
+                    // $empworkrate->saturday_ot = $saturdayottotal;
+                    // $empworkrate->trible_ot = $tribleottotal;
+                    // $empworkrate->extra_ot = $totalextra;
                     $empworkrate->created_by = Auth::id();
                     $empworkrate->updated_by = Auth::id();
                     $empworkrate->created_at = $current_date_time;

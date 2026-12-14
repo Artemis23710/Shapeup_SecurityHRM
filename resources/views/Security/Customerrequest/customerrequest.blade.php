@@ -1848,7 +1848,7 @@
                         var requesttype = '';
                         var button = '';
 
-                        if (approvel01) {
+                        
                             if (full['approve_01'] == 0) {
                                 if (full['requeststatus'] == "Normal") {
                                     button += ' <button name="appL1" id="' + full['id'] + '" class="appL1 btn btn-outline-danger btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
@@ -1856,8 +1856,7 @@
                                     button += ' <button name="special_appL1" id="' + full['id'] + '" class="special_appL1 btn btn-outline-danger btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
                                 }
                             }
-                        }
-                        if (approvel02) {
+                       
                             if (full['approve_01'] == 1 && full['approve_02']==0) {
                                 if (full['requeststatus'] == "Normal") {
                                     button += ' <button name="appL2" id="' + full['id'] + '" class="appL2 btn btn-outline-warning btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
@@ -1865,8 +1864,7 @@
                                     button += ' <button name="special_appL2" id="' + full['id'] + '" class="special_appL2 btn btn-outline-warning btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
                                 }
                             }
-                        }
-                        if (approvel03) {
+                       
                             if (full['approve_02'] == 1 && full['approve_03']==0) {
                                 if (full['requeststatus'] == "Normal") {
                                     button += ' <button name="appL3" id="' + full['id'] + '" class="appL3 btn btn-outline-info btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
@@ -1874,8 +1872,7 @@
                                     button += ' <button name="special_appL3" id="' + full['id'] + '" class="special_appL3 btn btn-outline-info btn-sm" type="submit"><i class="fas fa-level-up-alt"></i></button>';
                                 }
                             }
-                        }
-                        if (editcheck) {
+                       
                             if (full['approve_03']==1) {
                                 if (full['requeststatus'] == "Normal") {
                                     button += ' <button name="view" id="' + full['id'] + '" class="view btn btn-outline-secondary btn-sm" type="submit"><i class="fas fa-eye"></i></button>';
@@ -1883,24 +1880,21 @@
                                     button += ' <button name="specialview" id="' + full['id'] + '" class="specialview btn btn-outline-secondary btn-sm" type="submit"><i class="fas fa-eye"></i></button>';
                                 }
                             }
-                        }
-                        if (editcheck) {
+                        
                                 if (full['requeststatus'] == "Normal") {
                                     button += ' <button name="edit" id="' + full['id'] + '" class="edit btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';
                                 } else {
                                     button += ' <button name="specialedit" id="' + full['id'] + '" class="specialedit btn btn-outline-primary btn-sm" type="submit"><i class="fas fa-pencil-alt"></i></button>';
                                 }
-                        }
-                        if (statuscheck) {
+                       
                                 if (full['status'] == 1) {
                                     button += ' <a href="customerrequeststatus/' + full['id'] + '/2 " onclick="return deactive_confirm()" target="_self" class="btn btn-outline-success btn-sm mr-1 "><i class="fas fa-check"></i></a>';
                                 } else {
                                     button += '&nbsp;<a href="customerrequeststatus/' + full['id'] + '/1 "  onclick="return active_confirm()" target="_self" class="btn btn-outline-warning btn-sm mr-1 "><i class="fas fa-times"></i></a>';
                                 }
-                        }
-                        if (deletecheck) {
+                       
                             button += ' <button name="delete" id="' + full['id'] + '" newbusiness_id="' + full['newbusiness_id'] + '" class="delete btn btn-outline-danger btn-sm"><i class="far fa-trash-alt"></i></button>';
-                        }
+                        
 
                         return button;
                     }

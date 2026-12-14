@@ -744,7 +744,7 @@ $(document).ready(function () {
 
     $('#employee_menu_link').addClass('active');
     $('#employee_menu_link_icon').addClass('active');
-    $('#employeeinformation').addClass('navbtnactive');
+    $('#securityinformation').addClass('navbtnactive');
 
     $("#etfno").focusout(function(){
         let val = $(this).val();
