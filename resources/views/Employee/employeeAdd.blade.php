@@ -10,7 +10,7 @@
                 <div class="page-header-content py-3 px-2">
                     <h1 class="page-header-title ">
                         <div class="page-header-icon"><i class="fa-light fa-users-gear"></i></div>
-                        <span>Employee Details</span>
+                        <span>Office Staff</span>
                     </h1>
                 </div>
             </div>
@@ -409,6 +409,29 @@
                                         @endif
                                     </div>
                                 </div>
+
+                                <div class="form-row mb-1">
+                                    <div class="col">
+                                        <label class="small font-weight-bolder">Region</label>
+                                        <select name="region_id" id="region_a" class="form-control form-control-sm">
+                                        </select>
+                                        @if ($errors->has('region_id'))
+                                            <span class="help-block">
+                                                <strong>{{ $errors->first('region_id') }}</strong>
+                                            </span>
+                                        @endif
+                                    </div>
+                                    <div class="col">
+                                        <label class="small font-weight-bolder">Sub-region</label>
+                                        <select name="subregion_id" id="subregion_a" class="form-control form-control-sm">
+                                        </select>
+                                        @if ($errors->has('subregion_id'))
+                                            <span class="help-block">
+                                                <strong>{{ $errors->first('subregion_id') }}</strong>
+                                            </span>
+                                        @endif
+                                    </div>
+                                </div>
                                 
                                 <div class="form-row mb-1 no_of_leaves" hidden>
                                     <div class="col">
@@ -435,6 +458,7 @@
                                     <button type="submit" name="action_button" id="action_button" class="btn btn-primary btn-sm fa-pull-right px-4"><i class="fas fa-plus"></i>&nbsp;Add</button>
                                 </div>
                                 <input type="hidden" name="emp_gender" id="emp_gender" />
+                                <input type="hidden" name="emp_category" id="emp_category" value="1" />
                                 <input type="hidden" name="action" id="action" value="Add" />
                                 <button type="reset" class="btn btn-danger btn-sm fa-pull-right px-4"><i class="far fa-trash-alt"></i>&nbsp;Clear</button>   
                                 <input type="hidden" name="hidden_id" id="hidden_id" />
@@ -701,6 +725,7 @@
                                         <i class="fas fa-upload mr-2"></i>Import CSV
                                     </button>                               
                                  </div>
+                                <input type="hidden" name="emp_category" id="csv_emp_category" value="1" />
                                 <input type="hidden" name="action" id="csv_action" value="Upload" />
                                 <input type="hidden" name="hidden_id" id="csv_hidden_id" />
                             </form>
@@ -859,6 +884,8 @@ $(document).ready(function () {
     let department_a = $('#department_a');
     let employee_a = $('#employee_a');
     let location_a = $('#location_a');
+    let region_a = $('#region_a');
+    let subregion_a = $('#subregion_a');
 
     company_a.select2({
         placeholder: 'Select a Company',
@@ -912,6 +939,45 @@ $(document).ready(function () {
             },
             cache: true
         }
+    });
+
+    region_a.select2({
+        placeholder: 'Select Region',
+        width: '100%',
+        allowClear: true,
+        ajax: {
+            url: '{{url("region_list_sel2")}}',
+            dataType: 'json',
+            data: function(params) {
+                return {
+                    term: params.term || '',
+                    page: params.page || 1
+                }
+            },
+            cache: true
+        }
+    });
+
+    subregion_a.select2({
+        placeholder: 'Select Sub-region',
+        width: '100%',
+        allowClear: true,
+        ajax: {
+            url: '{{url("subregion_list_sel2")}}',
+            dataType: 'json',
+            data: function(params) {
+                return {
+                    term: params.term || '',
+                    page: params.page || 1,
+                    region: region_a.val()
+                }
+            },
+            cache: true
+        }
+    });
+
+    region_a.on('change', function() {
+        subregion_a.val(null).trigger('change');
     });
 
     function load_dt(company, department, employee, location, from_date, to_date){

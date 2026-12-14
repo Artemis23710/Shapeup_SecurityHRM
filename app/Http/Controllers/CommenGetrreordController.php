@@ -291,6 +291,81 @@ class CommenGetrreordController extends Controller
         }
     }
 
+    public function region_list_sel2(Request $request)
+    {
+        if ($request->ajax())
+        {
+            $page = Input::get('page', 1);
+            $resultCount = 25;
+
+            $offset = ($page - 1) * $resultCount;
+
+            $query = DB::table('regions')
+                ->where('regions.region', 'LIKE', '%' . Input::get("term") . '%')
+                ->whereIn('regions.status', [1, 2])
+                ->where('regions.approve_status', 1);
+
+            $breeds = $query->orderBy('regions.region')
+                ->skip($offset)
+                ->take($resultCount)
+                ->get([DB::raw('regions.id as id'), DB::raw('regions.region as text')]);
+
+            $count = (clone $query)->count();
+
+            $endCount = $offset + $resultCount;
+            $morePages = $endCount < $count;
+
+            $results = array(
+                "results" => $breeds,
+                "pagination" => array(
+                    "more" => $morePages
+                )
+            );
+
+            return response()->json($results);
+        }
+    }
+
+    public function subregion_list_sel2(Request $request)
+    {
+        if ($request->ajax())
+        {
+            $page = Input::get('page', 1);
+            $region = Input::get('region');
+            $resultCount = 25;
+
+            $offset = ($page - 1) * $resultCount;
+
+            $query = DB::table('subregions')
+                ->where('subregions.subregion', 'LIKE', '%' . Input::get("term") . '%')
+                ->whereIn('subregions.status', [1, 2])
+                ->where('subregions.approve_status', 1);
+
+            if (!empty($region)) {
+                $query->where('subregions.region_id', $region);
+            }
+
+            $breeds = $query->orderBy('subregions.subregion')
+                ->skip($offset)
+                ->take($resultCount)
+                ->get([DB::raw('DISTINCT subregions.id as id'), DB::raw('subregions.subregion as text')]);
+
+            $count = (clone $query)->count();
+
+            $endCount = $offset + $resultCount;
+            $morePages = $endCount < $count;
+
+            $results = array(
+                "results" => $breeds,
+                "pagination" => array(
+                    "more" => $morePages
+                )
+            );
+
+            return response()->json($results);
+        }
+    }
+
      public function get_dept_emp_list()
     {
         $dept_id = Input::get('dept');

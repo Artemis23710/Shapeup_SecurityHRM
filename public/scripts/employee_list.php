@@ -78,7 +78,7 @@ LEFT JOIN `departments` ON `employees`.`emp_department` = `departments`.`id`
 LEFT JOIN `job_titles` ON `employees`.`emp_job_code` = `job_titles`.`id`
 LEFT JOIN `job_categories` ON `employees`.`job_category_id` = `job_categories`.`id`
 LEFT JOIN `shift_types` ON `employees`.`emp_shift` = `shift_types`.`id`
-WHERE `employees`.`deleted` = 0";
+WHERE `employees`.`deleted` = 0 AND `employees`.`emp_category` = 1";
 
 // new filter based on user access rights
 $userId = UserHelper::getLoggedInUserId();

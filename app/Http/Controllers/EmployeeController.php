@@ -27,6 +27,8 @@ use App\CompanyHierarchy;
 use App\FinancialCategory;
 use App\EmployeeResignBy;
 use App\PayrollProcessType;
+use App\Security_module\Region;
+use App\Security_module\Subregion;
 use DB;
 use Excel;
 use Illuminate\Support\Facades\Auth;
@@ -85,6 +87,48 @@ class EmployeeController extends Controller
         $device = FingerprintDevice::orderBy('id', 'asc')->where('status', '=', 1)->get();
 
         return view('Employee.employeeAdd', compact('newid', 'employmentstatus', 'branch', 'device', 'title', 'shift_type', 'company', 'departments', 'empposition', 'job_categories'));
+    }
+
+    public function SecurityEmployee()
+    {
+        $permission = Auth::user()->can('employee-list');
+        if (!$permission) {
+            abort(403);
+        }
+
+        $lastid = DB::table('employees')
+            ->latest()
+            ->first();
+        $employmentstatus = EmploymentStatus::orderBy('id', 'asc')->get();
+        $branch = Branch::orderBy('id', 'asc')->get();
+        $title = JobTitle::orderBy('id', 'asc')->get();
+        $shift_type = ShiftType::where('deleted', 0)->orderBy('id', 'asc')->get();
+
+        $id = Auth::user()->id;
+        $userCompanyIds = DB::table('user_has_companies')->where('user_id', $id)
+            ->pluck('company_id')
+            ->toArray();
+
+        $company = Company::orderBy('id', 'asc')
+            ->when(!empty($userCompanyIds), function ($query) use ($userCompanyIds) {
+                $query->whereIn('id', $userCompanyIds);
+            })
+            ->get();
+
+        $departments = Department::orderBy('id', 'asc')->get();
+        $empposition = CompanyHierarchy::orderBy('order_number', 'asc')->get();
+        $job_categories = JobCategory::orderBy('id', 'asc')->get();
+
+        if (isset($lastid)) {
+
+            $newid = ($lastid->id + 1);
+        } else {
+
+            $newid = '0001';
+        }
+        $device = FingerprintDevice::orderBy('id', 'asc')->where('status', '=', 1)->get();
+
+        return view('Employee.employeeSecurity', compact('newid', 'employmentstatus', 'branch', 'device', 'title', 'shift_type', 'company', 'departments', 'empposition', 'job_categories'));
     }
 
     public function employeelist()
@@ -203,6 +247,9 @@ class EmployeeController extends Controller
         $Employee->tp1 = $request->input('telephone');
         $Employee->emp_fullname = $request->input('emp_fullname');
         $Employee->hierarchy_id = $request->input('hierarchy_id');
+        $Employee->emp_category = $request->input('emp_category');
+        $Employee->region_id = $request->input('region_id');
+        $Employee->subregion_id = $request->input('subregion_id');
         $Employee->save();
         $insertedId = $Employee->id;
 
@@ -294,6 +341,14 @@ class EmployeeController extends Controller
             $empposition = CompanyHierarchy::orderBy('order_number', 'asc')->get();
             $empfinancial = FinancialCategory::orderBy('id', 'asc')->get();
             $payroll_process_type=PayrollProcessType::orderBy('id', 'asc')->get();
+            $regions = Region::orderBy('id', 'asc')
+                ->whereIn('regions.status', [1, 2])
+                ->where('regions.approve_status', 1)
+                ->get();
+            $subregions = Subregion::orderBy('id', 'asc')
+                ->whereIn('subregions.status', [1, 2])
+                ->where('subregions.approve_status', 1)
+                ->get();
 
            $deviceCheck = DB::table('employee_devices_mac_id')
                 ->where('emp_id', $employee->emp_id)
@@ -302,7 +357,7 @@ class EmployeeController extends Controller
 
 
 
-            return view('Employee.viewEmployee', compact('job_categories', 'employee', 'id', 'jobtitles', 'employmentstatus', 'branch', 'shift_type', 'company', 'departments', 'work_categories', 'dsdivisions', 'gsndivision', 'policestation', 'empposition', 'empfinancial','deviceCheck','payroll_process_type'));
+            return view('Employee.viewEmployee', compact('job_categories', 'employee', 'id', 'jobtitles', 'employmentstatus', 'branch', 'shift_type', 'company', 'departments', 'work_categories', 'dsdivisions', 'gsndivision', 'policestation', 'empposition', 'empfinancial','deviceCheck','payroll_process_type', 'regions', 'subregions'));
             
         } catch (\Exception $e) {
             \Log::error('Error loading employee view: ' . $e->getMessage());
@@ -414,6 +469,9 @@ class EmployeeController extends Controller
         $hierarchy_id = $request->hierarchy_id;
         $financial_id = $request->financial_id;
         $employee_r = $request->employee_r;
+        $emp_category = $request->emp_category;
+        $region_id = $request->region_id;
+        $subregion_id = $request->subregion_id;
         $employee = Employee::find($id);
 
         if($jobstatus != 2){
@@ -487,6 +545,9 @@ class EmployeeController extends Controller
         $employee->hierarchy_id = $hierarchy_id;
         $employee->financial_id = $financial_id;
         $employee->report_person_id = $employee_r;
+        $employee->emp_category = $emp_category;
+        $employee->region_id = $region_id;
+        $employee->subregion_id = $subregion_id;
         
         // backup data
         $originalEmployee = Employee::find($id);
