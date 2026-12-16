@@ -17,7 +17,7 @@ class ClientAttendanceApprovelController extends Controller
     {
             $customers = Customer::orderBy('id', 'asc')->whereIn('customers.status', [1,2])->where('customers.approve_status', 1)->get();
        
-        return view('Security.ClientAttendanceApprovel.clientattendanceapprove'  ,compact('customers','permission_level1','permission_level2','permission_level3','userPermissions'));
+        return view('Security.ClientAttendanceApprovel.clientattendanceapprove'  ,compact('customers'));
     }
 
 

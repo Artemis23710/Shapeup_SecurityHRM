@@ -30,214 +30,143 @@ class Empattendancescontroller extends Controller
     public function index()
     {
 
-        $user = Auth::user();
         $customers = Customer::orderBy('id', 'asc')->whereIn('customers.status', [1])->get();
-        $titles = DB::table('job_titles')
-        ->select('job_titles.*')
-        ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
-        ->get();
+        $titles = DB::table('job_titles')->where('occupation_group_id', 100)->get();
        
-        return view('Security.EmployeeAttendance.attendance' ,compact('titles','customers','userPermissions'));
+        return view('Security.EmployeeAttendance.attendance' ,compact('titles','customers'));
     }
 
     public function addattendace(){
 
         $customers = Customer::orderBy('id', 'asc')->whereIn('customers.status', [1])->get();
-        $shifttypes = DB::table('shift_types')->select('shift_types.*') ->where('id', '!=', 1)->get();
-        $titles = DB::table('job_titles')
-        ->select('job_titles.*')
-        ->whereIn('job_titles.id', [3,7,9,23,26, 27, 28, 29, 30, 31])
-        ->get();
+        $shifttypes = DB::table('shift_types')->where('deleted', 0)->get();
+        $titles = DB::table('job_titles')->where('occupation_group_id', 100)->get();
 
         return view('Security.EmployeeAttendance.addattendance'  ,compact('customers','titles', 'shifttypes','userPermissions'));
     }
 
+    public function allocationdetails(Request $request)
+    {
+        $branchId = $request->input('branch');
+        $date     = $request->input('todate');
+        $shiftId  = $request->input('shift');
 
-    public function allocationdetails(Request $request){
+        $record = Customerrequest::where('customerbranch_id', $branchId)
+            ->where('fromdate', '<=', $date)
+            ->where('todate', '>=', $date)
+            ->where('status', 1)
+            ->where('approve_status', 1)
+            ->latest()
+            ->first();
 
-
-        $customerbranch_id = $request->input('branch');
-        $date = $request->input('todate');
-        $shift_id = $request->input('shift');
-
-// checking there is a record in customer request to given date shift and customer branch
-
-        $matchingRecord = Customerrequest::where('customerbranch_id', $customerbranch_id)
-        ->where('fromdate', '<=', $date) 
-        ->where('todate', '>=', $date)   
-        ->where('status', 1)
-        ->where('approve_status', 1)
-        ->latest() 
-        ->first();
-
-           $holidaytype ='';
-           $recordtype='';
-
-        if ($matchingRecord) {
-
-
-            $data = DB::table('customerrequests')
-            ->leftjoin('customerbranches', 'customerrequests.customerbranch_id', '=', 'customerbranches.id')
-            ->select('customerrequests.*', 
-               'customerbranches.subregion_id AS subregion')
-               ->where('customerbranch_id', $customerbranch_id)
-               ->where('fromdate', '<=', $date) 
-               ->where('todate', '>=', $date)   
-               ->where('customerrequests.status', 1)
-               ->where('customerrequests.approve_status', 1)
-               ->get(); 
-               $subregionid = $data[0]->subregion;
-               $recordtype = $data[0]->requeststatus;
-
-               if ($recordtype === 'Normal') {
-
-                $requestid = $matchingRecord->id;
-                $Holidaylist = DB::table('holidays')
-                    ->select('holidays.*')
-                    ->where('date', $date)
-                    ->first();
-            
-                if ($Holidaylist) {
-
-                    $holidaytype = $Holidaylist->holiday_type;
-                    $holidaytypelist = DB::table('holiday_types')
-                        ->where('id', $holidaytype)
-                        ->get();
-                    $holidayname = $holidaytypelist[0]->name;
-                } else {
-                    $carbonDate = Carbon::createFromFormat('Y-m-d', $date);
-            
-                    if ($carbonDate->isWeekend()) {
-                        $weekendType = $carbonDate->format('N');
-            
-                        if ($weekendType == 6) {
-                            $holidaytype = 4;
-                        } elseif ($weekendType == 7) {
-                            $holidaytype = 5;
-                        }
-                    } else {
-                        $holidaytype = 3;
-                    }
-                }
-            } else {
-                
-                $holidaytype = 6;
-            }
-        } else {
-            
+        if (!$record) {
             return response()->json(['error' => 'No matching record found']);
         }
 
+        $holidayType = $this->resolveHolidayType($record->requeststatus, $date);
+        $details = $this->allocationdetailslist($record->id, $shiftId, $holidayType, $date, $branchId);
 
-     
-        $detaillist = $this->allocationdetailslist($requestid, $shift_id,$holidaytype, $date,$customerbranch_id); 
+        if (!$details) {
+            return response()->json(['error' => 'No request details found for this Shift and Date']);
+        }
 
-        $responseData = array(
-            'maindata' => $requestid,
-            'subregion' => $subregionid,
-            'holidaytype' => $holidaytype,
-            'detaildata' => $detaillist
-        );
+        return response()->json(['result' => [
+            'maindata'    => $record->id,
+            'subregion'   => DB::table('customerbranches')->where('id', $branchId)->value('subregion_id'),
+            'holidaytype' => $holidayType,
+            'detaildata'  => $details,
+        ]]);
+    }
 
-return response() ->json(['result'=>  $responseData]);
+    private function resolveHolidayType($requestStatus, $date)
+    {
+        // IDs from the holiday_types table
+        $weekday = 5;
+        $saturday = 6;
+        $sunday = 7;
+        $specialDuty = 8;
 
-}
+        if ($requestStatus !== 'Normal') {
+            return $specialDuty;
+        }
 
+        $holiday = DB::table('holidays')->where('date', $date)->first();
+        if ($holiday) {
+            return (int) $holiday->holiday_type;
+        }
 
-private function allocationdetailslist($requestid, $shiftid, $holidattype,$reqdate,$customerbranch){
+        $day = (int) Carbon::parse($date)->format('N');
 
-    $recordID =$requestid ;
-    $shift =$shiftid ;
-    $datetype =$holidattype ;
-    $allocationDate = $reqdate;
-    $branchID = $customerbranch;
+        if ($day === 6) {
+            return $saturday;
+        }
 
+        return $day === 7 ? $sunday : $weekday;
+    }
+
+    private function allocationdetailslist($requestId, $shiftId, $holidayType, $date, $branchId)
+    {
     $data = DB::table('customerrequestdetails')
-    ->leftjoin('job_titles', 'customerrequestdetails.job_title_id', '=', 'job_titles.id')
-    ->leftjoin('shift_types', 'customerrequestdetails.shift_id', '=', 'shift_types.id')
-    ->select('customerrequestdetails.*', 
-       'job_titles.title AS jobtitle',
-       'shift_types.onduty_time AS ontime',
-       'shift_types.offduty_time AS offtime',
-       'shift_types.saturday_onduty_time AS saturdayonduty',
-       'shift_types.saturday_offduty_time AS saturdayoffduty',
-       DB::raw('(SELECT SUM(count) FROM customerrequestdetails 
-       WHERE customerrequestdetails.customerrequest_id = ' . $recordID . ' 
-       AND customerrequestdetails.shift_id = ' . $shift . ' 
-       AND customerrequestdetails.holiday_id = ' . $datetype . ' 
-       AND customerrequestdetails.status = 1) AS totalreqcount')
-       )
-    ->where('customerrequestdetails.customerrequest_id', $recordID)
-    ->where('customerrequestdetails.shift_id', $shift)
-    ->where('customerrequestdetails.holiday_id', $datetype)
-    ->where('customerrequestdetails.status', 1)
-    ->get(); 
+        ->leftJoin('job_titles', 'customerrequestdetails.job_title_id', '=', 'job_titles.id')
+        ->leftJoin('shift_types', 'customerrequestdetails.shift_id', '=', 'shift_types.id')
+        ->select(
+            'customerrequestdetails.*',
+            'job_titles.title AS jobtitle',
+            'shift_types.onduty_time AS ontime',
+            'shift_types.offduty_time AS offtime'
+        )
+        ->where('customerrequestdetails.customerrequest_id', $requestId)
+        ->where('customerrequestdetails.shift_id', $shiftId)
+        ->where('customerrequestdetails.holiday_id', $holidayType)
+        ->where('customerrequestdetails.status', 1)
+        ->get();
 
+    if ($data->isEmpty()) {
+        return null;
+    }
 
-    $totalCount = $data[0]->totalreqcount;
-   
-        $shifyontime = $data[0]->ontime; 
-        $shifyofftime = $data[0]->offtime; 
+    $onTime  = Carbon::parse($date.' '.$data->first()->ontime);
+    $offTime = Carbon::parse($date.' '.$data->first()->offtime);
 
-    $combinedontime = Carbon::parse("$allocationDate $shifyontime");
-    $ontime = $combinedontime->format('Y-m-d H:i:s');
-
- 
-    $combinedofftime = Carbon::parse("$allocationDate $shifyofftime");
-    $offtime = $combinedofftime->format('Y-m-d H:i:s');
-
+    // Night shift ends on the next day
+    if ($offTime->lte($onTime)) {
+        $offTime->addDay();
+    }
 
     $html = '';
+    $jobTitles = [];
     foreach ($data as $row) {
-        $html .= '<tr>';
-        $html .= '<td>' . $row->jobtitle . '</td>'; 
-        $html .= '<td>' . $row->count . '</td>'; 
-        $html .= '</tr>';
+        $html .= '<tr><td>'.e($row->jobtitle).'</td><td>'.e($row->count).'</td></tr>';
+        $jobTitles[] = [
+            'titleid'  => $row->job_title_id,
+            'jobtitle' => $row->jobtitle,
+            'count'    => $row->count,
+        ];
     }
-    
 
+    $total = (int) $data->sum('count');
 
+    $inserted = DB::table('empattendances')
+        ->where('request_id', $requestId)
+        ->where('date', $date)
+        ->where('customerbranch_id', $branchId)
+        ->where('shift_id', $shiftId)
+        ->where('status', 1)
+        ->where('delete_status', 0)
+        ->count();
 
-foreach ($data as $row) {
-    $this->jobtitileArray[]  = [
-        'titleid' => $row->job_title_id,
-        'jobtitle' => $row->jobtitle,
-        'count' => $row->count,
-    ];
-}
-
-
-        $data2 = DB::table('empattendances')
-                ->select('empattendances.*')
-                ->where('empattendances.request_id' , $recordID)
-                ->where('empattendances.date' , $allocationDate)
-                ->where('empattendances.customerbranch_id' , $branchID)
-                ->where('empattendances.shift_id' , $shift)
-                ->where('empattendances.status', 1) 
-                ->where('empattendances.delete_status', 0)
-                ->get(); 
-
-                $insertedcount = $data2->count();
-
-                //dd($insertedcount);
-                $restcount = $totalCount - $insertedcount;    
-                if($totalCount === $insertedcount  ||  $restcount === 0){
-
-                    $message = 'You Cannot Add Attendance for This Branch , Shift and Date !!';
-                }else{
-                    $message = 'You Can Add '.$restcount.' Attendance for This Branch , Shift and Date';
-                }  
+    $rest = $total - $inserted;
 
     return [
-        'html' => $html,
-        'ontime' => $ontime,
-        'offtime' => $offtime,
-        'totalCount' => $totalCount,
-        'jobtitlearray' => $this->jobtitileArray,
-        'alertmassage'=> $message,
+        'html'          => $html,
+        'ontime'        => $onTime->format('Y-m-d H:i:s'),
+        'offtime'       => $offTime->format('Y-m-d H:i:s'),
+        'totalCount'    => $total,
+        'jobtitlearray' => $jobTitles,
+        'alertmassage'  => $rest <= 0
+            ? 'You Cannot Add Attendance for This Branch , Shift and Date !!'
+            : 'You Can Add '.$rest.' Attendance for This Branch , Shift and Date',
     ];
-    
-
 }
 
 
@@ -375,7 +304,7 @@ public function insert(Request $request){
                 $empage= $rowtabledata['col_4'];
                 $empontime = $rowtabledata['col_5'];
                 $empofftime = $rowtabledata['col_6'];
-                $empID = $rowtabledata['col_8'];
+                $empID = $rowtabledata['col_1'];
                
               if(!empty($rowtabledata['col_1'])){
                 
@@ -445,7 +374,7 @@ public function insert(Request $request){
             $data = DB::table('empattendances')
             ->leftjoin('customerbranches','empattendances.customerbranch_id','=','customerbranches.id')
             ->leftjoin('shift_types', 'empattendances.shift_id', '=', 'shift_types.id')
-            ->leftjoin('employees','empattendances.emp_id','=','employees.id')
+            ->leftjoin('employees','empattendances.emp_id','=','employees.emp_id')
             ->select('empattendances.*', 'shift_types.shift_name AS Shift','customerbranches.branch_name AS branchname','customerbranches.subregion_id AS subregion','employees.emp_fullname AS empfullname')
             ->where('empattendances.id', $id)
             ->where('empattendances.status', 1)
@@ -459,11 +388,6 @@ public function insert(Request $request){
     
     public function update(Request $request){
 
-        $commen= new Commen();
-        $userPermissions = $commen->Allpermission();
-        if (!in_array('empattendance-edit', $userPermissions)) {
-            return response()->json(['error' => 'Unauthorized'], 401);
-        } 
 
             $tableData = $request->input('tableData');
             $recordID = $request->input('recordID');
@@ -508,13 +432,12 @@ public function insert(Request $request){
 
     public function employeeselect(Request $request){
 
-        $user = Auth::user();
      
             $employee = $request->input('employeeID');
            
             $data = DB::table('employees')
             ->select('employees.*')
-            ->where('employees.id', '=', $employee)
+            ->where('employees.emp_id', '=', $employee)
             ->where('employees.deleted', '=', '0')
             ->where('employees.emp_category', '=', '2')
             ->get();
@@ -531,7 +454,7 @@ public function insert(Request $request){
                 'designation' => $designation,
                 'age' => $age
             );
-    return response() ->json(['result'=>  $responseData]);
+         return response() ->json(['result'=>  $responseData]);
     }
 
 
@@ -569,7 +492,7 @@ public function insert(Request $request){
 
                     $data = DB::table('empattendances')
                     ->leftjoin('job_titles', 'empattendances.jobtitle_id', '=', 'job_titles.id')
-                    ->leftjoin('employees', 'empattendances.emp_id', '=', 'employees.id')
+                    ->leftjoin('employees', 'empattendances.emp_id', '=', 'employees.emp_id')
                     ->select('empattendances.*', 'job_titles.title', 'employees.emp_fullname')
                     ->where('empattendances.customerbranch_id', '=', $customerbranch_id)
                     ->where('employees.deleted', '=', '0')

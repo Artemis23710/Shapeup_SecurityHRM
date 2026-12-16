@@ -1,74 +1,46 @@
 @extends('layouts.app')
+
 @section('content')
-    <main>
- <div class="page-header page-header-light bg-white shadow">
-            <div class="container-fluid d-none d-sm-block shadow">
-                @include('layouts.security_nav_bar')
-            </div>
-            <div class="container-fluid">
-                <div class="page-header-content py-3 px-2">
-                    <h1 class="page-header-title ">
-                        <div class="page-header-icon"><i class="fa-light fa-building"></i></div>
-                        <span>Client Attendance Approvel</span>
-                    </h1>
-                </div>
+
+<main>
+    <div class="page-header shadow">
+        <div class="container-fluid d-none d-sm-block shadow">
+            @include('layouts.security_nav_bar')
+        </div>
+        <div class="container-fluid">
+            <div class="page-header-content py-3 px-2">
+                <h1 class="page-header-title ">
+                    <div class="page-header-icon"><i class="fa-light fa-building"></i></div>
+                    <span>Client Attendance Approvel</span>
+                </h1>
             </div>
         </div>
-        <br>
-        <div class="container-fluid">
-            <div class="card">
-                <div class="card-body p-0 p-2">
-                    <form method="post" id="formTitle" class="form-horizontal">
-                        <div class="row">
-                                <div class="col-3">
-                                    <label class="small font-weight-bold text-dark">Client*</label>
-                                    <select name="customer" id="customer"
-                                        class="form-control form-control-sm attendanceselect2" style="width: 100%;" required>
-                                        <option value="">Select Client</option>
-                                        @foreach($customers as $customer)
-                                        <option value="{{$customer->id}}">{{$customer->name}}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-3">
-                                    <label class="small font-weight-bold text-dark">Branch*</label>
-                                    <select name="area" id="area" class="form-control form-control-sm attendanceselect2" style="width: 100%;"
-                                        required>
-                                        <option value="">Select Branch</option>
-                                    </select>
-                                </div>
-                                <div class="col-3">
-                                    <label class="small font-weight-bold text-dark">Month*</label>
-                                    <input type="month" class="form-control form-control-sm" id="month" name="month">
-                                </div>
-                                <div class="col-3" style="padding-top: 30px;">
-                                    <button type="button" id="serachbtn" class="btn btn-primary btn-sm px-4 fa-pull-right" ><i class="fas fa-search"></i>&nbsp;Search</button>
-                                </div>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        </div>
-        <br>
-        <div class="container-fluid">
-            <div class="card">
-                <div class="card-body p-0 p-2">
-                    <div class="row">
-                        <div class="col-12 d-flex justify-content-end">
-                        
-                                    <button name="approve" id="approve" class=" btn btn-info btn-sm px-4" style="padding-right: 30px;"><i class="fas fa-check"></i>&nbsp;Approve</button>&nbsp;&nbsp;
-          
-                        </div>
-                        <div class="col-12">
-                            <hr class="border-dark">
-                        </div>
-                        <div class="col-12">
-                            <div class="custom-control custom-checkbox ml-2 mb-2">
-                                <input type="checkbox" class="custom-control-input checkallocate" id="selectAll">
-                                <label class="custom-control-label" for="selectAll">Select All Records</label>
+    </div>
+
+    <div class="container-fluid mt-2 p-0 p-2">
+        <div class="card">
+            <div class="card-body p-0 p-2 main_card">
+                <div class="row">
+                    <div class="col-md-12">
+                        <div class="row align-items-center mb-4">
+                            <div class="col-md-12">
+                                <button class="btn btn-warning btn-sm filter-btn float-right px-3" type="button" data-toggle="offcanvas" data-target="#offcanvasRight" aria-controls="offcanvasRight"><i class="fas fa-filter mr-1"></i> Filter Records</button>
                             </div>
-                            <div class="scrollbar pb-3" id="style-2">
-                            <table class="table table-striped table-bordered table-sm small nowrap" id="dataTable" style="width:100%">
+                            <div class="col-12">
+                                <hr class="border-dark">
+                            </div>
+                            <div class="col-12 text-right">
+                                <button type="button" id="approve" class="btn btn-primary btn-sm px-3"><i class="fas fa-check mr-2"></i>Approve</button>
+                            </div>
+                        </div>
+
+                        <div class="custom-control custom-checkbox ml-2 mb-2">
+                            <input type="checkbox" class="custom-control-input" id="selectAll">
+                            <label class="custom-control-label" for="selectAll">Select All Records</label>
+                        </div>
+
+                        <div class="center-block fix-width scroll-inner">
+                            <table class="table table-striped table-bordered table-sm small nowrap w-100" id="dataTable">
                                 <thead>
                                     <tr>
                                         <th rowspan="2" ></th>
@@ -89,9 +61,6 @@
                                         <th rowspan="2" class="text-center">Client Approve Special OT Hours</th>
                                         <th rowspan="2" class="text-center">Penalty Shifts Total</th>
                                         <th rowspan="2" class="text-center">Penalty Shifts Amount</th>
-                                        <th class="d-none" rowspan="2" >Emp ID</th>
-                                        <th class="d-none" rowspan="2" >Totalshift</th>
-                                        <th class="d-none" rowspan="2" >request id</th>
                                     </tr>
                                     <tr>
                                         <th class="text-center">Shift</th>
@@ -108,46 +77,70 @@
                                         <th class="text-center">Extra OT</th>
                                     </tr>
                                 </thead>
-    
-                                <tbody>
-                                </tbody>
+                                <tbody></tbody>
                             </table>
-    
-                        </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
+             <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvasRight"
+                aria-labelledby="offcanvasRightLabel">
+                <div class="offcanvas-header">
+                    <h2 class="offcanvas-title font-weight-bolder" id="offcanvasRightLabel">Records Filter Options</h2>
+                    <button type="button" class="btn-close" data-dismiss="offcanvas" aria-label="Close">
+                        <span aria-hidden="true" class="h1 font-weight-bolder">&times;</span>
+                    </button>
+                </div>
+                <div class="offcanvas-body">
+                    <ul class="list-unstyled">
+                        <form class="form-horizontal" id="formFilter">
+                            <li class="mb-2">
+                                <div class="col-md-12">
+                                    <label class="small font-weight-bolder text-dark">Client*</label>
+                                    <select name="customer" id="customer"
+                                        class="form-control form-control-sm attendanceselect2" style="width: 100%;">
+                                        <option value="">Select Client</option>
+                                        @foreach($customers as $customer)
+                                        <option value="{{$customer->id}}">{{$customer->name}}</option>
+                                        @endforeach
+                                </select>
+                                </div>
+                            </li>
+                            <li class="mb-2">
+                                <div class="col-md-12">
+                                      <label class="small font-weight-bolder text-dark">Branch*</label>
+                                        <select name="area" id="area" class="form-control form-control-sm attendanceselect2" style="width: 100%;">
+                                            <option value="">Select Branch</option>
+                                        </select>
+                                </div>
+                            </li>
+                            <li class="mb-2">
+                                <div class="col-md-12">
+                                    <label class="small font-weight-bolder text-dark">Month*</label>
+                                    <input type="month" class="form-control form-control-sm" name="month" id="month">
+                                </div>
+                            </li>
 
-     <div class="modal fade" id="approveconfirmModal" data-backdrop="static" data-keyboard="false" tabindex="-1"
-     aria-labelledby="staticBackdropLabel" aria-hidden="true">
-     <div class="modal-dialog modal-dialog-centered modal-md">
-         <div class="modal-content">
-             <div class="modal-header p-2">
-                 <h5 class="modal-title" id="staticBackdropLabel">Approve Client Attendance Approvel </h5>
-                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                     <span aria-hidden="true">&times;</span>
-                 </button>
-             </div>
-             <div class="modal-body">
-                <div class="row">
-                    <div class="col text-center">
-                        <h4 class="font-weight-normal">Are you sure you want to Approve this data?</h4>
-                    </div>
+                            <li>
+                                <div class="col-md-12 d-flex justify-content-between">
+                                    
+                                    <button type="button" class="btn btn-danger btn-sm filter-btn px-3" id="btn-reset">
+                                        <i class="fas fa-redo mr-1"></i> Reset
+                                    </button>
+                                    <button type="submit" class="btn btn-primary btn-sm filter-btn px-3"
+                                        id="btn-filter">
+                                        <i class="fas fa-search mr-2"></i>Search
+                                    </button>
+                                </div>
+                            </li>
+                        </form>
+                    </ul>
                 </div>
             </div>
-             <div class="modal-footer p-2">
-                 <button type="button" name="approve_button" id="approve_button"
-                     class="btn btn-warning px-3 btn-sm">Approve</button>
-                 <button type="button" class="btn btn-dark px-3 btn-sm" data-dismiss="modal">Cancel</button>
-             </div>
-         </div>
-     </div>
- </div>
 
-
+        </div>
     </main>
 
 @endsection
@@ -155,486 +148,341 @@
 
 @section('script')
 
-    <script>
-        $(document).ready(function(){
-
-          $('#security_menu_link').addClass('active');
-           $("#clientattendanceapprovellink").addClass('navbtnactive');
-
-           $('.attendanceselect2').select2();
-           
-           $('#serachbtn').click(function (e) {
-                    e.preventDefault();
-                    let branch = $('#area').val();
-                    let month = $('#month').val();
-
-                    $('#dataTable').DataTable({
-                    "destroy": true,
-                    "processing": true,
-                    "serverSide": true,
-                    ajax: {
-                        url: scripturl + '/Security/attendanceclientapprovelist.php',
-                        type: "POST",
-                        data: {
-                            'selectedbranch':branch, 
-                           'selectedmonth':month
-                        },
-
-                    },
-                    dom: "<'row'<'col-sm-5'B><'col-sm-2'l><'col-sm-5'f>>" + "<'row'<'col-sm-12'tr>>" + "<'row'<'col-sm-5'i><'col-sm-7'p>>",
-                    responsive: true,
-                    lengthMenu: [
-                        [10, 25, 50, -1],
-                        [10, 25, 50, 'All']
-                    ],
-                    "buttons": [{
-                            extend: 'csv',
-                            className: 'btn btn-success btn-sm',
-                            title: 'Client Attendance Approvel',
-                            text: '<i class="fas fa-file-csv mr-2"></i> CSV',
-                        },
-                        {
-                            extend: 'print',
-                            title: 'Client Attendance Approvel',
-                            className: 'btn btn-primary btn-sm',
-                            text: '<i class="fas fa-print mr-2"></i> Print',
-                            customize: function (win) {
-                                $(win.document.body).find('table')
-                                    .addClass('compact')
-                                    .css('font-size', 'inherit');
-                            },
-                        },
-                    ],
-                    "order": [
-                        [10, "asc"]
-                    ],
-                    "columns": [
-                        {
-                        "data": null,
-                        "orderable": false, 
-                        "render": function (data, type,full) {
-                            var checkbox='';
-                                checkbox+= '<input type="checkbox" class="row-select-checkbox selectCheck removeIt">';
-                            return checkbox;
-                        }
-                        },
-                        {
-                            "data": "empname",
-                            "className": 'text-dark'
-                        },
-                        {
-                            "data": "epfno",
-                            "className": 'text-dark'
-                        },
-                        {
-                            "data": "serviceno",
-                            "className": 'text-dark'
-                        },
-                        {
-                            "data": "total_work_days",
-                            "className": 'text-dark'
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="oic_total'+data.serviceno+'" name="oic_total" onkeyup="calculateShifts('+data.serviceno+')" value="'+data.OIC_total+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="oic_total_extra_ot'+data.serviceno+'" name="oic_total_extra_ot" onkeyup="calculateextraot('+data.serviceno+')" value="'+data.OIC_special_ot_+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="cso_total'+data.serviceno+'" name="cso_total" onkeyup="calculateShifts('+data.serviceno+')" value="'+data.CSO_total+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="cso_total_extra_ot'+data.serviceno+'" name="cso_total_extra_ot" onkeyup="calculateextraot('+data.serviceno+')" value="'+data.CSO_special_ot_+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="guard_total'+data.serviceno+'" name="guard_total" onkeyup="calculateShifts('+data.serviceno+')" value="'+data.ArmedGuard_total+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="guard_total_extra_ot'+data.serviceno+'" name="guard_total_extra_ot" onkeyup="calculateextraot('+data.serviceno+')" value="'+data.ArmedGuard_special_ot_+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="sso_total'+data.serviceno+'" name="sso_total" onkeyup="calculateShifts('+data.serviceno+')" value="'+data.SSO_total+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="sso_total_extra_ot'+data.serviceno+'" name="sso_total_extra_ot" onkeyup="calculateextraot('+data.serviceno+')" value="'+data.SSO_special_ot_+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="jso_total'+data.serviceno+'" name="jso_total" onkeyup="calculateShifts('+data.serviceno+')" value="'+data.JSO_total+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="jso_total_extra_ot'+data.serviceno+'" name="jso_total_extra_ot" onkeyup="calculateextraot('+data.serviceno+')" value="'+data.JSO_special_ot_+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="lso_total'+data.serviceno+'" name="lso_total" onkeyup="calculateShifts('+data.serviceno+')" value="'+data.LSO_total+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                            "width": "70px",
-                            "data": null,
-                            "render": function (data, type,full) {
-                                var inputfeild='';
-                                inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="lso_total_extra_ot'+data.serviceno+'" name="lso_total_extra_ot" onkeyup="calculateextraot('+data.serviceno+')" value="'+data.LSO_special_ot_+'">';
-                                return inputfeild;
-                            }
-                        },
-                        {
-                        "data": null,
-                        "orderable": false, 
-                        "render": function (data, type,full) {
-                            var inputfeild='';
-                            inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="shiftcount'+data.serviceno+'" name="shiftcount" value="'+data.total_work_days+'" readonly>';
-                            return inputfeild;
-                        }
-                        },
-                        { className: 'text-dark', 
-                           defaultContent: 0
-                        },
-                        { className: 'text-dark', 
-                           defaultContent: 0
-                        },
-                        { 
-                            "data": "total_special_ot_hours",
-                            "className": 'text-dark'
-                        },
-                        {
-                        "data": null,
-                        "orderable": false, 
-                        "render": function (data, type,full) {
-                            var inputfeild='';
-                            inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="othours'+data.serviceno+'" name="othours" value="'+data.total_special_ot_hours+'" readonly>';
-                            return inputfeild;
-                        }
-                        },
-                        {
-                        "data": null,
-                        "orderable": false, 
-                        "render": function (data, type,full) {
-                            var inputfeild='';
-                            inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="paneltyshifts" name="paneltyshifts">';
-                            return inputfeild;
-                        }
-                        },
-                        {
-                        "data": null,
-                        "orderable": false, 
-                        "render": function (data, type,full) {
-                            var inputfeild='';
-                            inputfeild+= '<input type="number" step="any" class="form-control form-control-sm" id="paneltyamount" name="paneltyamount">';
-                            return inputfeild;
-                        }
-                        },
-                        {
-                            "data": "empid",
-                            "className": 'd-none'
-                        },
-                        {
-                            "data": "total_shift_hours",
-                            "className": 'd-none'
-                        },
-                        {
-                            "data": "clientrequestid",
-                            "className": 'd-none'
-                         
-                        }
-                    ],
-                    drawCallback: function (settings) {
-                        $('[data-toggle="tooltip"]').tooltip();
-                    }
-                });
-                  
-                });
-
-
-
-            var selectedRowIdsapprove = [];
-
-                $('#approve').click(function () {
-                    selectedRowIdsapprove = [];
-
-                    $('#dataTable tbody .selectCheck:checked').each(function () {
-                        var rowData = $('#dataTable').DataTable().row($(this).closest('tr')).data();
-
-                        var oictotal = $(this).closest('tr').find('input[name="oic_total"]').val();
-                        var csototal = $(this).closest('tr').find('input[name="cso_total"]').val();
-                        var guardtotal = $(this).closest('tr').find('input[name="guard_total"]').val();
-                        var ssototal = $(this).closest('tr').find('input[name="sso_total"]').val();
-                        var jsototal = $(this).closest('tr').find('input[name="jso_total"]').val();
-                        var lsototal = $(this).closest('tr').find('input[name="lso_total"]').val();
-
-                        var oicextra_ot = $(this).closest('tr').find('input[name="oic_total_extra_ot"]').val();
-                        var csoextra_ot = $(this).closest('tr').find('input[name="cso_total_extra_ot"]').val();
-                        var guardextra_ot = $(this).closest('tr').find('input[name="guard_total_extra_ot"]').val();
-                        var ssoextra_ot = $(this).closest('tr').find('input[name="sso_total_extra_ot"]').val();
-                        var jsoextra_ot = $(this).closest('tr').find('input[name="jso_total_extra_ot"]').val();
-                        var lsoextra_ot = $(this).closest('tr').find('input[name="lso_total_extra_ot"]').val();
-
-
-
-                        var shiftCount = $(this).closest('tr').find('input[name="shiftcount"]').val();
-                         var otHours = $(this).closest('tr').find('input[name="othours"]').val();
-                         var paneltyshifts = $(this).closest('tr').find('input[name="paneltyshifts"]').val();
-                         var paneltyamount = $(this).closest('tr').find('input[name="paneltyamount"]').val();
-
-                        selectedRowIdsapprove.push({
-                            epfno: rowData.epfno,
-                            serviceno: rowData.serviceno,
-                            totalworkdays: rowData.total_work_days,
-                            empid: rowData.empid,
-                            totalothours: rowData.total_special_ot_hours,
-                            totalshift_hours: rowData.total_shift_hours,
-                            shiftcount: shiftCount,
-                            othours: otHours,
-                            oictotal: oictotal,
-                            csototal: csototal,
-                            guardtotal: guardtotal,
-                            ssototal: ssototal,
-                            jsototal: jsototal,
-                            lsototal: lsototal,
-                            paneltyshifts: paneltyshifts,
-                            paneltyamount: paneltyamount,
-                            oicextra_ot: oicextra_ot,
-                            csoextra_ot: csoextra_ot,
-                            guardextra_ot: guardextra_ot,
-                            ssoextra_ot: ssoextra_ot,
-                            jsoextra_ot: jsoextra_ot,
-                            lsoextra_ot: lsoextra_ot,
-                            clientrequestid: rowData.clientrequestid
-                        });
-                    });
-
-                    if (selectedRowIdsapprove.length > 0) {
-                        //console.log(selectedRowIdsapprove);
-
-                        $('#approveconfirmModal').modal('show');
-                    } else {
-                        alert('Select Rows to Approve!!!!');
-                    }
-                });
-        
-
-        $('#approve_button').click(function () {
-            $.ajaxSetup({
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                }
-            })
-       
-            $.ajax({
-                url: '{!! route("clientattendanceapprovel_approve") !!}',
-                type: 'POST',
-                dataType: "json",
-                data: {
-                    recordID: selectedRowIdsapprove,
-                    branch : $('#area').val(),
-                    month : $('#month').val(),
-                },
-                success: function (data) { //alert(data);
-                    location.reload();
-                    $('#selectAll').prop('checked', false);
-                   
-                }
-            })
-        });
-
-
-       
-
-        // select all record 
-        $('#selectAll').click(function (e) {
-            $('#dataTable').closest('table').find('td input:checkbox').prop('checked', this.checked);
-        });
-
-
-        });
-       
-    </script>
-
 <script>
-    var emp_category='2';
-    $(document).ready(function () {
+$(document).ready(function () {
 
-        $('#customer').change(function () {
-            var customerId = $(this).val();
-            if (customerId !== '') {
-                $.ajax({
-                    url: '{!! route("getsubcustomers", ["customerId" => "id_customer"]) !!}'
-                        .replace('id_customer', customerId),
-                    type: 'GET',
-                    dataType: 'json',
-                    success: function (data) {
-                        $('#subcustomer').empty().append(
-                            '<option value="">Select Sub Customer</option>');
-                        $.each(data, function (index, subCustomer) {
-                            $('#subcustomer').append('<option value="' + subCustomer
-                                .id + '">' + subCustomer.sub_name + '</option>');
-                        });
-                    },
-                    error: function (xhr, status, error) {
-                        console.error(error);
-                    }
-                });
-            } else {
-                $('#subcustomer').empty().append('<option value="">Select Sub Customer</option>');
-            }
+    $('#security_menu_link').addClass('active');
+    $('#clientattendanceapprovellink').addClass('navbtnactive');
 
-            //Get branch
-            if (customerId !== '') {
-                $.ajax({
-                    url: '{!! route("getbranch", ["customerId" => "id_customer"]) !!}'.replace(
-                        'id_customer', customerId),
-                    type: 'GET',
-                    dataType: 'json',
-                    success: function (data) {
-                        $('#area').empty().append(
-                            '<option value="">Select Branch</option>');
-                        $.each(data, function (index, branch) {
-                            $('#area').append('<option value="' + branch.id + '">' +
-                                branch.branch_name + '</option>');
-                        });
-                    },
-                    error: function (xhr, status, error) {
-                        console.error(error);
-                    }
-                });
-            } else {
-                $('#area').empty().append('<option value="">Select Branch</option>');
-            }
-        });
-
+    $.ajaxSetup({
+        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') }
     });
 
-
-    function calculateShifts(serviceno){
-        var oic_total= parseFloat($("#oic_total"+serviceno).val());
-        var cso_total= parseFloat($("#cso_total"+serviceno).val());
-        var guard_total= parseFloat($("#guard_total"+serviceno).val());
-        var sso_total= parseFloat($("#sso_total"+serviceno).val());
-        var jso_total= parseFloat($("#jso_total"+serviceno).val());
-        var lso_total= parseFloat($("#lso_total"+serviceno).val());
-        var shiftcount= parseFloat($("#shiftcount"+serviceno).val());
-
-        if(isNaN(oic_total) || oic_total==''){
-            oic_total=0;
-        }
-        if(isNaN(cso_total) || cso_total==''){
-            cso_total=0;
-        }
-        if(isNaN(guard_total) || guard_total==''){
-            guard_total=0;
-        }
-        if(isNaN(sso_total) || sso_total==''){
-            sso_total=0;
-        }
-        if(isNaN(jso_total) || jso_total==''){
-            jso_total=0;
-        }
-        if(isNaN(lso_total) || lso_total==''){
-            lso_total=0;
-        }
-
-        var totalshiftcount=oic_total+cso_total+guard_total+sso_total+jso_total+lso_total;
-        $("#shiftcount"+serviceno).val(totalshiftcount);
-
+    // ---------------- toast messages ----------------
+    function buildAction(icon, message, type) {
+        return JSON.stringify({ icon: icon, title: '', message: message, url: '', target: '_blank', type: type }, null, 2);
     }
 
-    function calculateextraot(serviceno){
-        var oic_total_extra_ot= parseFloat($("#oic_total_extra_ot"+serviceno).val());
-        var cso_total_extra_ot= parseFloat($("#cso_total_extra_ot"+serviceno).val());
-        var guard_total_extra_ot= parseFloat($("#guard_total_extra_ot"+serviceno).val());
-        var sso_total_extra_ot= parseFloat($("#sso_total_extra_ot"+serviceno).val());
-        var jso_total_extra_ot= parseFloat($("#jso_total_extra_ot"+serviceno).val());
-        var lso_total_extra_ot= parseFloat($("#lso_total_extra_ot"+serviceno).val());
-        var othours= parseFloat($("#othours"+serviceno).val());
-
-        if(isNaN(oic_total_extra_ot) || oic_total_extra_ot==''){
-            oic_total_extra_ot=0;
+    function showError(xhr, message) {
+        if (xhr && xhr.responseJSON && xhr.responseJSON.message) {
+            message = xhr.responseJSON.message;
         }
-        if(isNaN(cso_total_extra_ot) || cso_total_extra_ot==''){
-            cso_total_extra_ot=0;
-        }
-        if(isNaN(guard_total_extra_ot) || guard_total_extra_ot==''){
-            guard_total_extra_ot=0;
-        }
-        if(isNaN(sso_total_extra_ot) || sso_total_extra_ot==''){
-            sso_total_extra_ot=0;
-        }
-        if(isNaN(jso_total_extra_ot) || jso_total_extra_ot==''){
-            jso_total_extra_ot=0;
-        }
-        if(isNaN(lso_total_extra_ot) || lso_total_extra_ot==''){
-            lso_total_extra_ot=0;
-        }
-
-        var totalextraot=oic_total_extra_ot+cso_total_extra_ot+guard_total_extra_ot+sso_total_extra_ot+
-        jso_total_extra_ot+lso_total_extra_ot;
-        $("#othours"+serviceno).val(totalextraot);
-
+        action(buildAction('fas fa-warning', message, 'danger'));
     }
+
+    $('.attendanceselect2').select2();
+
+    // client -> branches
+    $('#customer').on('change', function () {
+        var customerId = $(this).val();
+        $('#area').empty().append(new Option('Select Branch', ''));
+
+        if (!customerId) {
+            return;
+        }
+
+        $.ajax({
+            url: '{!! route("getbranch", ["customerId" => "id_customer"]) !!}'.replace('id_customer', customerId),
+            type: 'GET',
+            dataType: 'json',
+            success: function (data) {
+                $.each(data, function (index, branch) {
+                    $('#area').append(new Option(branch.branch_name, branch.id));
+                });
+            },
+            error: function (xhr) {
+                showError(xhr, 'Could not load the branches');
+            }
+        });
+    });
+
+    // ---------------- table ----------------
+    // one entry per rank: server field name, input name, export title
+    var ranks = [
+        { field: 'OIC', key: 'oic', title: 'OIC' },
+        { field: 'CSO', key: 'cso', title: 'CSO' },
+        { field: 'ArmedGuard', key: 'guard', title: 'Armed Guard' },
+        { field: 'SSO', key: 'sso', title: 'SSO' },
+        { field: 'JSO', key: 'jso', title: 'JSO' },
+        { field: 'LSO', key: 'lso', title: 'LSO' }
+    ];
+
+    // branch and month of the records shown in the table
+    var loaded = { branch: '', month: '' };
+
+    function numberInput(name, value, cssClass, readonly) {
+        if (value === null || value === undefined) value = '';
+
+        return '<input type="number" step="any" class="form-control form-control-sm ' + (cssClass || '') + '"' +
+            ' name="' + name + '" value="' + value + '"' + (readonly ? ' readonly' : '') + '>';
+    }
+
+    // column with an input box; getValue picks the value from the row
+    function inputColumn(name, getValue, cssClass, readonly) {
+        return {
+            data: null,
+            width: '70px',
+            orderable: false,
+            searchable: false,
+            render: function (data, type, full) {
+                return numberInput(name, getValue ? getValue(full) : '', cssClass, readonly);
+            }
+        };
+    }
+
+    var columns = [
+        {
+            data: null,
+            orderable: false,
+            searchable: false,
+            render: function () {
+                return '<input type="checkbox" class="selectCheck">';
+            }
+        },
+        { data: 'empname', className: 'text-dark' },
+        { data: 'epfno', className: 'text-dark' },
+        { data: 'serviceno', className: 'text-dark' },
+        { data: 'total_work_days', className: 'text-dark' }
+    ];
+
+    $.each(ranks, function (i, rank) {
+        columns.push(inputColumn(rank.key + '_total', function (row) { return row[rank.field + '_total']; }, 'shift-input'));
+        columns.push(inputColumn(rank.key + '_total_extra_ot', function (row) { return row[rank.field + '_special_ot_']; }, 'ot-input'));
+    });
+
+    columns.push(
+        inputColumn('shiftcount', function (row) { return row.total_work_days; }, '', true),
+        { className: 'text-dark', defaultContent: 0 },      // Total Leave
+        { className: 'text-dark', defaultContent: 0 },      // Total Absent
+        { data: 'total_special_ot_hours', className: 'text-dark' },
+        inputColumn('othours', function (row) { return row.total_special_ot_hours; }, '', true),
+        inputColumn('paneltyshifts'),
+        inputColumn('paneltyamount')
+    );
+
+    // CSV / PDF / Print: use the value typed in the input boxes
+    var exportOptions = {
+        columns: ':not(:first-child)',
+        format: {
+            header: function (data, index) {
+                if (index < 5 || index > 16) return data;
+                return ranks[Math.floor((index - 5) / 2)].title + ((index - 5) % 2 ? ' Extra OT' : ' Shift');
+            },
+            body: function (data, row, column, node) {
+                var input = $(node).find('input');
+                return input.length ? input.val() : $(node).text();
+            }
+        }
+    };
+
+    function load_dt(branch, month) {
+        loaded = { branch: branch, month: month };
+        $('#dataTable tbody').empty();
+
+        // "responsive" is off: it hides columns, and their inputs could not be read
+        $('#dataTable').DataTable({
+            destroy: true,
+            processing: true,
+            serverSide: true,
+            dom: "<'row'<'col-sm-4 mb-sm-0 mb-2'B><'col-sm-2'l><'col-sm-6'f>>" + "<'row'<'col-sm-12'tr>>" +
+                "<'row'<'col-sm-5'i><'col-sm-7'p>>",
+            lengthMenu: [
+                [10, 25, 50, -1],
+                [10, 25, 50, 'All']
+            ],
+            buttons: [{
+                    extend: 'csv',
+                    className: 'btn btn-success btn-sm',
+                    title: 'Client Attendance Approvel',
+                    text: '<i class="fas fa-file-csv mr-2"></i> CSV',
+                    exportOptions: exportOptions
+                },
+                {
+                    extend: 'pdf',
+                    className: 'btn btn-danger btn-sm',
+                    title: 'Client Attendance Approvel',
+                    text: '<i class="fas fa-file-pdf mr-2"></i> PDF',
+                    orientation: 'landscape',
+                    pageSize: 'A3',
+                    exportOptions: exportOptions,
+                    customize: function (doc) {
+                        doc.defaultStyle.fontSize = 7;
+                        doc.styles.tableHeader.fontSize = 7;
+                    }
+                },
+                {
+                    extend: 'print',
+                    className: 'btn btn-primary btn-sm',
+                    title: 'Client Attendance Approvel',
+                    text: '<i class="fas fa-print mr-2"></i> Print',
+                    exportOptions: exportOptions,
+                    customize: function (win) {
+                        $(win.document.body).find('table').addClass('compact').css('font-size', 'inherit');
+                    }
+                }
+            ],
+            ajax: {
+                url: scripturl + '/Security/attendanceclientapprovelist.php',
+                type: 'POST',
+                data: { selectedbranch: branch, selectedmonth: month }
+            },
+            order: [[1, 'asc']],
+            columns: columns,
+            drawCallback: function () {
+                $('#selectAll').prop('checked', false);
+                $('[data-toggle="tooltip"]').tooltip();
+            }
+        });
+    }
+
+    // message shown before the first search
+    $('#dataTable tbody').html(
+        '<tr><td colspan="24" class="text-center py-5">' +
+        '<i class="fas fa-filter fa-3x text-muted mb-2"></i>' +
+        '<h4 class="text-muted mb-2">No Records Found</h4>' +
+        '<p class="text-muted">Use the filter options to get records</p>' +
+        '</td></tr>'
+    );
+
+    // ---------------- row totals ----------------
+    function updateRowTotal(input, sourceClass, totalName) {
+        var row = $(input).closest('tr');
+        var total = 0;
+
+        row.find(sourceClass).each(function () {
+            total += parseFloat(this.value) || 0;
+        });
+        row.find('input[name="' + totalName + '"]').val(Math.round(total * 100) / 100);
+    }
+
+    $('#dataTable').on('input', '.shift-input', function () {
+        updateRowTotal(this, '.shift-input', 'shiftcount');
+    });
+    $('#dataTable').on('input', '.ot-input', function () {
+        updateRowTotal(this, '.ot-input', 'othours');
+    });
+
+    // ---------------- filter panel ----------------
+    $('#formFilter').on('submit', function (e) {
+        e.preventDefault();
+        var branch = $('#area').val();
+        var month = $('#month').val();
+
+        if (!branch || !month) {
+            action(buildAction('fas fa-warning', 'Please select Branch and Month', 'warning'));
+            return;
+        }
+
+        load_dt(branch, month);
+        closeOffcanvasSmoothly();
+    });
+
+    $('#btn-reset').on('click', function () {
+        $('#formFilter')[0].reset();
+        $('#customer').val(null).trigger('change');
+    });
+
+    $('[data-toggle="offcanvas"]').on('click', function () {
+        $($(this).data('target')).addClass('show');
+        $('body').addClass('offcanvas-open');
+        $('<div class="offcanvas-backdrop fade show"></div>').appendTo('body');
+    });
+
+    $(document).on('click', '.offcanvas-backdrop, [data-dismiss="offcanvas"]', closeOffcanvasSmoothly);
+
+    function closeOffcanvasSmoothly() {
+        var offcanvas = $('#offcanvasRight');
+        var backdrop = $('.offcanvas-backdrop');
+
+        offcanvas.addClass('hiding');
+        backdrop.addClass('fading');
+
+        setTimeout(function () {
+            offcanvas.removeClass('show hiding');
+            backdrop.remove();
+            $('body').removeClass('offcanvas-open');
+        }, 900); // same as the CSS transition
+    }
+
+    // ---------------- select rows ----------------
+    $('#selectAll').on('click', function () {
+        $('#dataTable tbody .selectCheck').prop('checked', this.checked);
+    });
+
+    function selectedRows() {
+        var table = $('#dataTable').DataTable();
+
+        return $('#dataTable tbody .selectCheck:checked').map(function () {
+            var tr = $(this).closest('tr');
+            var row = table.row(tr).data();
+
+            function typed(name) {
+                return tr.find('input[name="' + name + '"]').val();
+            }
+
+            var record = {
+                epfno: row.epfno,
+                serviceno: row.serviceno,
+                totalworkdays: row.total_work_days,
+                empid: row.empid,
+                totalothours: row.total_special_ot_hours,
+                totalshift_hours: row.total_shift_hours,
+                clientrequestid: row.clientrequestid,
+                shiftcount: typed('shiftcount'),
+                othours: typed('othours'),
+                paneltyshifts: typed('paneltyshifts'),
+                paneltyamount: typed('paneltyamount')
+            };
+
+            $.each(ranks, function (i, rank) {
+                record[rank.key + 'total'] = typed(rank.key + '_total');
+                record[rank.key + 'extra_ot'] = typed(rank.key + '_total_extra_ot');
+            });
+
+            return record;
+        }).get();
+    }
+
+    // ---------------- approve (asks first) ----------------
+    $('#approve').on('click', async function () {
+        var button = $(this);
+        var records = selectedRows();
+
+        if (!records.length) {
+            action(buildAction('fas fa-warning', 'Select rows to Approve', 'warning'));
+            return;
+        }
+
+        var r = await Otherconfirmation("You want to Approve this ? ");
+        if (r != true) {
+            return;
+        }
+
+        var buttonHtml = button.html();
+        button.prop('disabled', true).html('<i class="fa fa-spinner fa-spin mr-2"></i> Processing');
+
+        $.ajax({
+            url: '{!! route("clientattendanceapprovel_approve") !!}',
+            type: 'POST',
+            dataType: 'json',
+            data: { recordID: records, branch: loaded.branch, month: loaded.month },
+            success: function (result) {
+                if (result.errors) {
+                    showError(null, 'Record Error');
+                    return;
+                }
+                action(buildAction('fas fa-check', 'Record Approved Successfully', 'success'));
+                $('#dataTable').DataTable().ajax.reload(null, false);
+            },
+            error: function (xhr) {
+                showError(xhr, 'Attendance Approval Failed');
+            },
+            complete: function () {
+                button.prop('disabled', false).html(buttonHtml);
+            }
+        });
+    });
+});
 </script>
 
 @endsection

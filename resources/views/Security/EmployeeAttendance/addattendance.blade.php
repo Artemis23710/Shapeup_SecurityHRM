@@ -430,7 +430,7 @@
                     "processing": true,
                     "serverSide": true,
                     ajax: {
-                        url: scripturl + '/vsoemployeelist.php',
+                        url: scripturl + '/Security/vsoemployeelist.php',
                         type: "POST",
                         data: {
                             'subregion': $('#subregion').val(), 

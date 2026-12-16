@@ -1493,6 +1493,20 @@ Route::get('EmpCalendar/destroy/{id}', 'ActivityManagement\EmpCalendarController
 /*-- Emp Calendar----*/
 /*-- Activity Management----*/
 
+
+/*-- Leave approval levels----*/
+Route::get('ApprovalLevel',['uses' => 'LeaveAprLevelController@index', 'as' => 'ApprovalLevel']);
+Route::post('addApprovalLevel',['uses' => 'LeaveAprLevelController@store', 'as' => 'addApprovalLevel']);
+Route::post('ApprovalLevel/update', 'LeaveAprLevelController@update')->name('ApprovalLevel.update');
+Route::get('ApprovalLevel/destroy/{id}', 'LeaveAprLevelController@destroy');
+Route::get('ApprovalLevel/{id}/edit', 'LeaveAprLevelController@edit')->name('ApprovalLevel.edit');
+Route::post('ApprovalLevel/list', 'LeaveAprLevelController@list')->name('ApprovalLevel.list');
+Route::get('jobTitle_list', 'LeaveAprLevelController@jobTitle_list');
+Route::get('apLevel_list2', 'LeaveAprLevelController@apLevel_list2');
+Route::get('ApprovalLevel/department-hierarchy', 'LeaveAprLevelController@getDepartmentHierarchy')->name('ApprovalLevel.departmentHierarchy');
+
+
+
 Route::get('/clear-cache', function() {
     Artisan::call('cache:clear');
     Artisan::call('config:clear');
