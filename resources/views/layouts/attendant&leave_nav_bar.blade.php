@@ -56,12 +56,14 @@
         Leave Information <span class="caret"></span></a>
         <ul class="dropdown-menu multi-level dropdownmenucolor" role="menu" aria-labelledby="dropdownMenu">
         
+             <li><a class="dropdown-item" href="{{ route('LeaveType')}}">Leave Type</a></li>
+
+             <li><a class="dropdown-item" href="{{ route('ApprovalLevel')}}">Approval Levels</a></li>
+             
             <li><a class="dropdown-item" href="{{ route('leaverequest')}}">Leave Request</a></li>
           
             <li><a class="dropdown-item" href="{{ route('LeaveApply')}}">Leave Apply</a></li>
         
-            <li><a class="dropdown-item" href="{{ route('LeaveType')}}">Leave Type</a></li>
-         
             <li><a class="dropdown-item" href="{{ route('LeaveApprovel')}}">Leave Approvals</a></li>
          
             <li><a class="dropdown-item" href="{{ route('Holiday')}}">Holiday</a></li>
